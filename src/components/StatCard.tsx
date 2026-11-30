@@ -24,16 +24,24 @@ export const StatCard: React.FC<StatCardProps> = ({
   };
 
   return (
-    <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">{label}</span>
-        <div className={`p-2.5 rounded-xl border ${colorMap[accentColor]}`}>
-          <Icon className="w-4 h-4" />
+    <div className="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm flex flex-col justify-between">
+      <div className="flex items-start justify-between gap-1.5">
+        <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider leading-tight">
+          {label}
+        </span>
+        <div className={`p-1.5 rounded-lg border shrink-0 ${colorMap[accentColor]}`}>
+          <Icon className="w-3.5 h-3.5" />
         </div>
       </div>
-      <div className="mt-3">
-        <span className="text-2xl font-black text-slate-900 tracking-tight">{value}</span>
-        {subtitle && <p className="text-xs text-slate-500 mt-1 font-medium">{subtitle}</p>}
+      <div className="mt-2">
+        <span className="text-lg font-black text-slate-900 tracking-tight block truncate">
+          {value}
+        </span>
+        {subtitle && (
+          <p className="text-[10px] text-slate-500 mt-0.5 font-medium leading-tight">
+            {subtitle}
+          </p>
+        )}
       </div>
     </div>
   );

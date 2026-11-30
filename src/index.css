@@ -7,12 +7,40 @@
   body {
     overscroll-behavior-y: none;
     overscroll-behavior-x: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
     @apply bg-slate-50 text-slate-900 font-sans antialiased;
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   }
+
+  button,
+  [role="button"],
+  nav,
+  aside {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+
+/* Prevent WebView / mobile browser auto-zoom when tapping form fields under 16px */
+@media (max-width: 639px) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* Hide scrollbars cleanly for horizontal chip / filter strips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 /* Use the app's password visibility toggle instead of Edge's native reveal button. */

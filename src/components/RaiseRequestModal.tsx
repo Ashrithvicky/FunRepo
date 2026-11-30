@@ -94,11 +94,11 @@ export const RaiseRequestModal: React.FC<RaiseRequestModalProps> = ({ onClose, o
       role="dialog"
       aria-modal="true"
       aria-labelledby="raise-request-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60"
     >
-      <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden text-slate-900">
+      <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden text-slate-900 max-h-[88vh] flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/80">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 bg-slate-50/80 shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-brand-50 border border-brand-200 flex items-center justify-center text-brand-600 shadow-sm">
               <ClipboardList className="w-4 h-4" />
@@ -122,7 +122,7 @@ export const RaiseRequestModal: React.FC<RaiseRequestModalProps> = ({ onClose, o
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4" aria-busy={loading}>
+        <form onSubmit={handleSubmit} className="p-5 space-y-4 overflow-y-auto" aria-busy={loading}>
           {/* Request Type Dropdown */}
           <div>
             <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">

@@ -53,9 +53,9 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           role="dialog"
           aria-modal="true"
           aria-labelledby="centered-modal-title"
-          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60"
         >
-          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-sm w-full p-6 text-center text-slate-900">
+          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-sm w-full p-5 text-center text-slate-900">
             {/* Status Icon */}
             <div
               className={`mx-auto flex h-14 w-14 items-center justify-center rounded-2xl mb-4 border ${

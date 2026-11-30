@@ -208,42 +208,36 @@ export const TenantProfileCreation: React.FC<TenantProfileCreationProps> = ({
   }, [showSuccessModal]);
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 pb-12">
+    <>
+      <div className="max-w-lg mx-auto space-y-4 pb-6">
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-brand-900 via-brand-800 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-        <div>
-          <span className="px-3 py-1 rounded-full bg-brand-700/60 text-brand-200 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 mb-3 border border-brand-500/30">
-            <UserCheck className="w-3.5 h-3.5" />
-            Resident Onboarding
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-            Tenant Profile Creation
-          </h1>
-          <p className="text-slate-300 text-xs sm:text-sm mt-1 max-w-xl">
-            Please complete your stay and profile details to request tenant verification from your property management.
-          </p>
-        </div>
-
-        <div className="hidden sm:flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-white/10 backdrop-blur-sm border border-white/10 text-xs font-semibold text-slate-200">
-          <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0" />
-          <span>Account Verification Required</span>
-        </div>
+      <div className="bg-gradient-to-r from-brand-900 via-brand-800 to-slate-900 rounded-2xl p-4 text-white shadow-xl space-y-2">
+        <span className="px-2.5 py-0.5 rounded-full bg-brand-700/60 text-brand-200 text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5 border border-brand-500/30">
+          <UserCheck className="w-3 h-3" />
+          Resident Onboarding
+        </span>
+        <h1 className="text-lg font-extrabold tracking-tight">
+          Tenant Profile Creation
+        </h1>
+        <p className="text-slate-300 text-xs">
+          Please complete your stay and profile details to request tenant verification from your property management.
+        </p>
       </div>
 
       {/* Profile Form Card */}
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-xl shadow-slate-900/5 overflow-hidden">
-        <div className="px-6 py-4 sm:px-8 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-xl shadow-slate-900/5 overflow-hidden">
+        <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
           <div className="flex items-center gap-2 text-slate-800">
             <Building2 className="w-4 h-4 text-brand-600" />
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
               Required Profile Information
             </span>
           </div>
         </div>
 
-        <form noValidate onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-6">
+        <form noValidate onSubmit={handleSubmit} className="p-4 space-y-4">
           {/* Note / Help Banner */}
-          <div className="flex items-start gap-2.5 rounded-2xl border border-brand-100 bg-brand-50/60 p-4 text-xs leading-relaxed text-brand-950">
+          <div className="flex items-start gap-2.5 rounded-xl border border-brand-100 bg-brand-50/60 p-3 text-xs leading-relaxed text-brand-950">
             <Info className="h-4 w-4 shrink-0 text-brand-700 mt-0.5" aria-hidden="true" />
             <p>
               Please verify your personal and allocated room details carefully. This information is submitted to your property management for profile verification and stay records.
@@ -251,7 +245,7 @@ export const TenantProfileCreation: React.FC<TenantProfileCreationProps> = ({
           </div>
 
           {/* Form Fields: Ordered 1 to 11 */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+          <div className="grid grid-cols-1 gap-y-4">
             {/* 1. Name */}
             <div>
               <label
@@ -593,7 +587,7 @@ export const TenantProfileCreation: React.FC<TenantProfileCreationProps> = ({
             </div>
 
             {/* 11. Emergency Contact Number */}
-            <div className="md:col-span-2">
+            <div>
               <label
                 htmlFor="field-emergencyContactNumber"
                 className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
@@ -630,14 +624,14 @@ export const TenantProfileCreation: React.FC<TenantProfileCreationProps> = ({
           </div>
 
           {/* Form Actions */}
-          <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <p className="text-xs text-slate-500 font-medium text-center sm:text-left">
+          <div className="pt-4 border-t border-slate-100 flex flex-col items-stretch gap-3">
+            <p className="text-xs text-slate-500 font-medium text-center">
               Submission sends a profile verification request to your property representative.
             </p>
 
             <button
               type="submit"
-              className="w-full sm:w-auto min-w-[280px] py-3 px-6 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-lg shadow-brand-600/25 transition active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30 flex items-center justify-center gap-2"
+              className="w-full py-3 px-6 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-lg shadow-brand-600/25 transition active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30 flex items-center justify-center gap-2"
             >
               <span>Submit Profile Creation Request</span>
               <ArrowRight className="w-4 h-4" />
@@ -646,15 +640,17 @@ export const TenantProfileCreation: React.FC<TenantProfileCreationProps> = ({
         </form>
       </div>
 
-      {/* Success Modal Pop-up (Centered Modal, No X button, Single clear Action) */}
+      </div>
+
+      {/* Compact Centered Confirmation Dialog */}
       {showSuccessModal && (
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="success-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60"
         >
-          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-md w-full p-6 text-center text-slate-900 animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-sm w-full p-5 text-center text-slate-900">
             {/* Status Icon in StayDesk Blue */}
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 border border-brand-200 text-brand-600 mb-4 shadow-sm">
               <CheckCircle2 className="w-8 h-8" aria-hidden="true" />
@@ -676,7 +672,7 @@ export const TenantProfileCreation: React.FC<TenantProfileCreationProps> = ({
                 type="button"
                 autoFocus
                 onClick={handleContinue}
-                className="w-full py-3 px-5 rounded-xl font-bold text-xs sm:text-sm text-white bg-brand-600 hover:bg-brand-700 shadow-md shadow-brand-600/25 transition active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30 flex items-center justify-center gap-2"
+                className="w-full py-3 px-5 rounded-xl font-bold text-sm text-white bg-brand-600 hover:bg-brand-700 shadow-md shadow-brand-600/25 transition active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30 flex items-center justify-center gap-2"
               >
                 <span>Continue to Dashboard</span>
                 <ArrowRight className="w-4 h-4" />
@@ -685,6 +681,6 @@ export const TenantProfileCreation: React.FC<TenantProfileCreationProps> = ({
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 };

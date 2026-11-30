@@ -220,10 +220,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
     : 'U';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-150">
-      <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden text-slate-900 relative">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60">
+      <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-md w-full max-h-[88vh] flex flex-col overflow-hidden text-slate-900 relative">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 bg-slate-50/80">
+        <div className="flex items-center justify-between px-5 py-3 border-b border-slate-100 bg-slate-50/80 shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-brand-50 border border-brand-200 flex items-center justify-center font-bold text-brand-700 text-xs shadow-sm">
               {initials}
@@ -251,7 +251,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
         </div>
 
         {/* Profile Content */}
-        <div className="p-5 space-y-4 overflow-y-auto max-h-[85vh]">
+        <div className="p-4 space-y-4 overflow-y-auto flex-1">
           {/* User Overview Card */}
           <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex items-center gap-3">
             <div className="w-11 h-11 rounded-xl bg-brand-600 text-white flex items-center justify-center font-black text-base shadow-sm shrink-0">
@@ -300,7 +300,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
 
             {!isEditing ? (
               /* View Mode - 4 Cards */
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 gap-2.5">
                 {/* Name */}
                 <div className="px-3 py-2 bg-slate-50/70 border border-slate-200/70 rounded-xl">
                   <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
@@ -356,7 +356,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
             ) : (
               /* Edit Mode - Interactive Form Fields */
               <form onSubmit={handleSaveEdit} className="space-y-2.5">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 gap-2.5">
                   {/* Name Input */}
                   <div
                     className={`px-3 py-1.5 bg-white border ${
@@ -562,8 +562,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
 
       {/* 5. Password Change Pop-up Modal */}
       {showPasswordModal && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-100">
-          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-sm w-full p-6 text-slate-900">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60">
+          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-sm w-full p-5 text-slate-900 max-h-[88vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center border border-brand-200">
@@ -686,10 +686,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
         </div>
       )}
 
-      {/* 7. Delete Account Confirmation Pop-up Modal */}
+      {/* 7. Delete Account Confirmation Dialog */}
       {showDeleteConfirm && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-100">
-          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-sm w-full p-6 text-center text-slate-900">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60">
+          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-sm w-full p-5 text-center text-slate-900">
             <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center mx-auto mb-3">
               <AlertTriangle className="w-6 h-6" />
             </div>

@@ -31,39 +31,39 @@ export const NoticesView: React.FC<NoticesViewProps> = ({ property, onOpenAddNot
   }, [property.id]);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight">Notice Board</h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Publish PG announcements, rules, and maintenance schedules visible to resident tenants.
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-lg font-black text-slate-900 tracking-tight">Notice Board</h1>
+          <p className="text-[11px] text-slate-500 mt-0.5">
+            Announcements, rules & maintenance alerts
           </p>
         </div>
         <button
           onClick={onOpenAddNotice}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm transition active:scale-95"
+          className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm transition active:scale-95 shrink-0"
         >
-          <Plus className="w-4 h-4" />
-          <span>Post Announcement</span>
+          <Plus className="w-3.5 h-3.5" />
+          <span>Post</span>
         </button>
       </div>
 
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4" aria-busy="true" aria-label="Loading announcements...">
+        <div className="grid grid-cols-1 gap-3.5" aria-busy="true" aria-label="Loading announcements...">
           {Array.from({ length: 4 }).map((_, i) => (
             <NoticeCardSkeleton key={i} />
           ))}
         </div>
       ) : notices.length === 0 ? (
-        <div className="py-12 text-center bg-white rounded-3xl border border-slate-200 text-slate-400 font-medium text-xs">
-          No notices posted yet. Click &quot;Post Announcement&quot; to publish one.
+        <div className="py-10 text-center bg-white rounded-2xl border border-slate-200 text-slate-400 font-medium text-xs">
+          No notices posted yet. Tap Post to publish one.
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-3.5">
           {notices.map((n) => (
             <div
               key={n.id}
-              className={`p-6 rounded-3xl border shadow-sm space-y-3 ${
+              className={`p-4 rounded-2xl border shadow-sm space-y-2.5 ${
                 n.priority === 'urgent'
                   ? 'bg-rose-50/70 border-rose-200'
                   : n.priority === 'high'
@@ -71,10 +71,10 @@ export const NoticesView: React.FC<NoticesViewProps> = ({ property, onOpenAddNot
                   : 'bg-white border-slate-200'
               }`}
             >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-2">
+              <div className="flex items-start justify-between gap-2.5">
+                <div className="flex items-center gap-2 min-w-0">
                   <Megaphone
-                    className={`w-4 h-4 ${
+                    className={`w-4 h-4 shrink-0 ${
                       n.priority === 'urgent'
                         ? 'text-rose-600'
                         : n.priority === 'high'
@@ -82,7 +82,7 @@ export const NoticesView: React.FC<NoticesViewProps> = ({ property, onOpenAddNot
                         : 'text-blue-600'
                     }`}
                   />
-                  <h3 className="font-extrabold text-slate-900 text-base">{n.title}</h3>
+                  <h3 className="font-extrabold text-slate-900 text-sm">{n.title}</h3>
                 </div>
                 <span
                   className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider ${

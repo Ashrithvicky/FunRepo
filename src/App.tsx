@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from './context/AuthContext';
 import { Navbar } from './components/Navbar';
-import { Sidebar, OwnerTab } from './components/Sidebar';
 import { MobileNav } from './components/MobileNav';
 import { SignIn } from './pages/SignIn';
 import { Dashboard } from './pages/owner/Dashboard';
@@ -26,7 +25,8 @@ import { NoticeModal } from './components/NoticeModal';
 import { ReceiptModal } from './components/ReceiptModal';
 import { AppInitSkeleton } from './components/LoadingStates';
 import { api } from './services/api';
-import { Payment, Room, Tenant } from './types';
+import { OwnerTab, Payment, Room, Tenant } from './types';
+import { BellRing, PieChart, Wrench, Megaphone, Download, Plus, X } from 'lucide-react';
 
 export const App: React.FC = () => {
   const { user, token, activeProperty, loading } = useAuth();
@@ -97,20 +97,22 @@ export const App: React.FC = () => {
   // Tenant Resident Portal View (Profile creation placeholder on sign-in)
   if (user.role === 'tenant') {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col">
-        <Navbar />
-        <main className="flex-1 p-4 sm:p-8">
-          {!tenantProfileCompleted ? (
-            <TenantProfileCreation
-              onContinueToDashboard={() => {
-                setTenantProfileCompleted(true);
-                window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-              }}
-            />
-          ) : (
-            <TenantPortal />
-          )}
-        </main>
+      <div className="min-h-screen bg-slate-100 flex justify-center">
+        <div className="w-full max-w-lg min-h-screen bg-slate-50 flex flex-col relative shadow-sm">
+          <Navbar />
+          <main className="flex-1 p-3 pb-[calc(5.25rem+env(safe-area-inset-bottom))]">
+            {!tenantProfileCompleted ? (
+              <TenantProfileCreation
+                onContinueToDashboard={() => {
+                  setTenantProfileCompleted(true);
+                  window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+                }}
+              />
+            ) : (
+              <TenantPortal />
+            )}
+          </main>
+        </div>
       </div>
     );
   }
@@ -118,29 +120,42 @@ export const App: React.FC = () => {
   // Super Admin Platform Administration View
   if (user.role === 'superadmin') {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col">
-        <Navbar />
-        <main className="flex-1 p-4 sm:p-8">
-          <SuperAdminPortal />
-        </main>
+      <div className="min-h-screen bg-slate-100 flex justify-center">
+        <div className="w-full max-w-lg min-h-screen bg-slate-50 flex flex-col relative shadow-sm">
+          <Navbar />
+          <main className="flex-1 p-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+            <SuperAdminPortal />
+          </main>
+        </div>
       </div>
     );
   }
 
+  const mobileMoreItems: { id: OwnerTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+    { id: 'expenses', label: 'Expenses & Cash Flow', icon: PieChart },
+    { id: 'reminders', label: 'Reminders & Receipts', icon: BellRing },
+    { id: 'complaints', label: 'Maintenance Tickets', icon: Wrench },
+    { id: 'notices', label: 'Notices & Board', icon: Megaphone },
+    { id: 'backup', label: 'Backup & Export', icon: Download },
+  ];
+
+  const mobileFabConfig: Partial<Record<OwnerTab, { label: string; onClick: () => void }>> = {
+    rooms: { label: 'Add New Room', onClick: () => setShowRoomModal(true) },
+    tenants: { label: 'Check-In New Tenant', onClick: () => handleOpenAddTenant() },
+    rent: { label: 'Record New Payment', onClick: handleOpenRecordPayment },
+    expenses: { label: 'Add Expense', onClick: () => setShowExpenseModal(true) },
+    notices: { label: 'Post Announcement', onClick: () => setShowNoticeModal(true) },
+  };
+  const activeFab = activeProperty ? mobileFabConfig[currentTab] : undefined;
+
   // PG Owner Multi-Property Management View
   return (
-    <div className="min-h-screen bg-slate-50 flex">
-      {/* Desktop Sidebar */}
-      <Sidebar
-        currentTab={currentTab}
-        onTabChange={setCurrentTab}
-        propertyName={activeProperty?.name}
-      />
-
-      <div className="flex-1 flex flex-col min-w-0">
+    <div className="min-h-screen bg-slate-100 flex justify-center">
+      <div className="w-full max-w-lg min-h-screen bg-slate-50 flex flex-col relative shadow-sm">
+        {/* Mobile-only top bar */}
         <Navbar />
 
-        <main className="flex-1 p-4 sm:p-8 pb-20 md:pb-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-3 pb-[calc(5.25rem+env(safe-area-inset-bottom))]">
           {!activeProperty ? (
             <div className="text-center py-16 bg-white rounded-3xl border border-slate-200">
               <h2 className="text-lg font-bold text-slate-800">No properties assigned</h2>
@@ -212,6 +227,21 @@ export const App: React.FC = () => {
           )}
         </main>
 
+        {/* Mobile Quick Action FAB */}
+        {activeFab && (
+          <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 w-full max-w-lg px-4 flex justify-end pointer-events-none z-30">
+            <button
+              type="button"
+              onClick={activeFab.onClick}
+              aria-label={activeFab.label}
+              title={activeFab.label}
+              className="pointer-events-auto w-12 h-12 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white shadow-lg shadow-brand-600/30 flex items-center justify-center transition active:scale-95"
+            >
+              <Plus className="w-5 h-5" />
+            </button>
+          </div>
+        )}
+
         {/* Mobile Bottom Navigation */}
         <MobileNav
           currentTab={currentTab}
@@ -222,29 +252,50 @@ export const App: React.FC = () => {
 
       {/* Mobile More Sheet / Drawer */}
       {showMobileMore && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm md:hidden">
-          <div className="bg-white rounded-t-3xl sm:rounded-3xl p-6 w-full max-w-sm space-y-3">
-            <div className="flex justify-between items-center pb-2 border-b border-slate-100">
-              <span className="font-extrabold text-sm text-slate-800">More Management Views</span>
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/60"
+          onClick={() => setShowMobileMore(false)}
+        >
+          <div
+            className="bg-white rounded-t-3xl p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] w-full max-w-lg space-y-2 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-2" />
+            <div className="flex justify-between items-center pb-2.5 border-b border-slate-100">
+              <span className="font-extrabold text-sm text-slate-900">More Management Views</span>
               <button
+                type="button"
                 onClick={() => setShowMobileMore(false)}
-                className="text-slate-400 hover:text-slate-700 text-lg font-bold"
+                aria-label="Close menu"
+                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl hover:bg-slate-100 transition"
               >
-                ×
+                <X className="w-4 h-4" />
               </button>
             </div>
-            {(['reminders', 'complaints', 'notices', 'backup'] as OwnerTab[]).map((tab) => (
-              <button
-                key={tab}
-                onClick={() => {
-                  setCurrentTab(tab);
-                  setShowMobileMore(false);
-                }}
-                className="w-full text-left py-2.5 px-3 rounded-xl hover:bg-slate-100 text-xs font-bold text-slate-700 capitalize"
-              >
-                {tab.replace('_', ' ')}
-              </button>
-            ))}
+            <div className="space-y-1 pt-1">
+              {mobileMoreItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = currentTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setCurrentTab(item.id);
+                      setShowMobileMore(false);
+                    }}
+                    className={`w-full flex items-center gap-3 py-2.5 px-3 rounded-xl text-xs font-bold transition active:scale-[0.99] ${
+                      isActive
+                        ? 'bg-brand-50 text-brand-700 border border-brand-200/70'
+                        : 'text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-brand-600' : 'text-slate-400'}`} />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       )}

@@ -13,7 +13,11 @@ import {
   StayRequest,
 } from '../types';
 
-const API_BASE = '/api';
+// In Capacitor (Android/iOS APK), relative "/api" won't work because
+// the app is loaded from a file:// origin. Set VITE_API_URL to your
+// backend's full URL (e.g. https://your-backend.onrender.com/api).
+// In browser dev mode, falls back to relative "/api" so the Vite proxy works.
+const API_BASE = (import.meta.env.VITE_API_URL as string) || '/api';
 
 function getAuthHeader(): Record<string, string> {
   const token = localStorage.getItem('staydesk_token');

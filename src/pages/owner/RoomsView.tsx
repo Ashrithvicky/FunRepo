@@ -63,27 +63,27 @@ export const RoomsView: React.FC<RoomsViewProps> = ({ property, onOpenAddRoom, o
   const occupiedBeds = rooms.reduce((s, r) => s + r.occupied, 0);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight">Rooms & Bed Matrix</h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Total {rooms.length} rooms · {occupiedBeds}/{totalBeds} beds occupied ({totalBeds - occupiedBeds} available)
+          <h1 className="text-lg font-black text-slate-900 tracking-tight">Rooms & Bed Matrix</h1>
+          <p className="text-[11px] text-slate-500 mt-0.5">
+            {rooms.length} rooms · {occupiedBeds}/{totalBeds} beds occupied ({totalBeds - occupiedBeds} free)
           </p>
         </div>
         <button
           onClick={onOpenAddRoom}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-sm transition active:scale-95"
+          className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-sm transition active:scale-95 shrink-0"
         >
-          <Plus className="w-4 h-4" />
-          <span>Add New Room</span>
+          <Plus className="w-3.5 h-3.5" />
+          <span>Add Room</span>
         </button>
       </div>
 
       {/* Toolbar / Search & Filters */}
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[200px]">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <div className="relative flex-1 min-w-[150px]">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
           <input
             type="text"
@@ -104,31 +104,31 @@ export const RoomsView: React.FC<RoomsViewProps> = ({ property, onOpenAddRoom, o
         </StyledSelect>
       </div>
 
-      {/* Room Grid */}
+      {/* Room List */}
       {loading ? (
         <RoomsGridSkeleton />
       ) : filteredRooms.length === 0 ? (
-        <div className="py-12 text-center bg-white rounded-3xl border border-slate-200 text-slate-400 font-medium text-xs">
-          No rooms match the current search or filters. Click &quot;Add New Room&quot; to create one.
+        <div className="py-10 text-center bg-white rounded-2xl border border-slate-200 text-slate-400 font-medium text-xs">
+          No rooms match the current search or filters. Tap Add Room to create one.
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 gap-3.5">
           {filteredRooms.map((room) => (
             <div
               key={room.id}
-              className="bg-white rounded-3xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow p-5 flex flex-col justify-between"
+              className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col justify-between"
             >
               {/* Room Top */}
               <div>
-                <div className="flex items-start justify-between pb-3 border-b border-slate-100">
+                <div className="flex items-start justify-between pb-2.5 border-b border-slate-100">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-lg font-black text-slate-900">Room {room.room_number}</span>
+                      <span className="text-base font-black text-slate-900">Room {room.room_number}</span>
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
                         Floor {room.floor}
                       </span>
                     </div>
-                    <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-500 font-medium">
+                    <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-slate-500 font-medium">
                       <span>{room.room_type}</span>
                       <span>·</span>
                       <span>₹{room.rent_per_bed}/bed</span>
@@ -142,7 +142,7 @@ export const RoomsView: React.FC<RoomsViewProps> = ({ property, onOpenAddRoom, o
                   </div>
 
                   <span
-                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
                       room.vacant === 0
                         ? 'bg-rose-50 text-rose-700 border border-rose-200'
                         : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
@@ -153,13 +153,13 @@ export const RoomsView: React.FC<RoomsViewProps> = ({ property, onOpenAddRoom, o
                 </div>
 
                 {/* Beds visual layout */}
-                <div className="grid grid-cols-2 gap-2.5 my-4">
+                <div className="grid grid-cols-2 gap-2 my-3">
                   {room.beds.map((bed) => {
                     const isOccupied = bed.status === 'occupied';
                     return (
                       <div
                         key={bed.id}
-                        className={`p-3 rounded-2xl border text-center flex flex-col justify-between min-h-[74px] ${
+                        className={`p-2.5 rounded-xl border text-center flex flex-col justify-between min-h-[60px] ${
                           isOccupied
                             ? 'bg-emerald-50/60 border-emerald-200 text-emerald-950'
                             : 'bg-amber-50/50 border-dashed border-amber-300 text-amber-900'

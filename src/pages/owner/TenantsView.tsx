@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Property, Tenant } from '../../types';
 import { api } from '../../services/api';
 import { useToast } from '../../components/Toast';
-import { TableSkeleton, InlineSpinner } from '../../components/LoadingStates';
+import { CardSkeleton, InlineSpinner } from '../../components/LoadingStates';
 import { Search, Plus, Edit2, LogOut, RotateCcw, ShieldCheck, ShieldAlert } from 'lucide-react';
 
 interface TenantsViewProps {
@@ -83,30 +83,30 @@ export const TenantsView: React.FC<TenantsViewProps> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight">Tenant Directory</h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Resident profiles, stay agreements, security deposits, and emergency contact details.
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-lg font-black text-slate-900 tracking-tight">Tenant Directory</h1>
+          <p className="text-[11px] text-slate-500 mt-0.5">
+            Profiles, deposits & emergency contacts
           </p>
         </div>
         <button
           onClick={onOpenAddTenant}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-sm transition active:scale-95"
+          className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-sm transition active:scale-95 shrink-0"
         >
-          <Plus className="w-4 h-4" />
-          <span>Check-In New Tenant</span>
+          <Plus className="w-3.5 h-3.5" />
+          <span>Check-In</span>
         </button>
       </div>
 
       {/* Filter Tabs & Search */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center p-1 bg-slate-200/70 rounded-xl">
+      <div className="flex flex-col gap-2.5">
+        <div className="flex items-center p-1 bg-slate-200/70 rounded-xl overflow-x-auto no-scrollbar max-w-full">
           <button
             onClick={() => setStatusFilter('active')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+            className={`flex-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition ${
               statusFilter === 'active' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -114,15 +114,15 @@ export const TenantsView: React.FC<TenantsViewProps> = ({
           </button>
           <button
             onClick={() => setStatusFilter('checkedout')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+            className={`flex-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition ${
               statusFilter === 'checkedout' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Checked Out History
+            Checked Out
           </button>
           <button
             onClick={() => setStatusFilter('all')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+            className={`flex-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition ${
               statusFilter === 'all' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -130,7 +130,7 @@ export const TenantsView: React.FC<TenantsViewProps> = ({
           </button>
         </div>
 
-        <div className="relative min-w-[240px] flex-1 max-w-sm">
+        <div className="relative w-full">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
           <input
             type="text"
@@ -142,149 +142,134 @@ export const TenantsView: React.FC<TenantsViewProps> = ({
         </div>
       </div>
 
-      {/* Tenants Table */}
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden" aria-busy={loading}>
+      {/* Tenants Card List */}
+      <div className="space-y-2.5" aria-busy={loading}>
         {loading ? (
-          <TableSkeleton cols={8} rows={6} className="border-0 shadow-none rounded-none" />
+          Array.from({ length: 4 }).map((_, i) => <CardSkeleton key={i} className="p-4" />)
         ) : tenants.length === 0 ? (
-          <div className="py-12 text-center text-slate-400 text-xs font-medium">
+          <div className="py-10 text-center bg-white rounded-2xl border border-slate-200 text-slate-400 text-xs font-medium">
             No tenants found matching the selected filter.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm whitespace-nowrap">
-              <thead>
-                <tr className="bg-slate-50/70 border-b border-slate-200 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                  <th className="py-3 px-4">Resident</th>
-                  <th className="py-3 px-4">Room / Bed</th>
-                  <th className="py-3 px-4">Rent</th>
-                  <th className="py-3 px-4">Deposit</th>
-                  <th className="py-3 px-4">Stay Period</th>
-                  <th className="py-3 px-4">Privacy / Sharing</th>
-                  <th className="py-3 px-4">Emergency Contact</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-                {tenants.map((t) => {
-                  const isActive = t.status === 'active';
-                  return (
-                    <tr key={t.id} className="hover:bg-slate-50/70 transition">
-                      <td className="py-3.5 px-4">
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-full bg-brand-50 text-brand-700 font-bold text-xs flex items-center justify-center shrink-0 border border-brand-200">
-                            {t.name
-                              .split(' ')
-                              .map((n) => n[0])
-                              .join('')
-                              .toUpperCase()
-                              .slice(0, 2)}
-                          </div>
-                          <div>
-                            <div className="font-bold text-slate-900">{t.name}</div>
-                            <div className="text-xs text-slate-400 font-mono">{t.phone}</div>
-                          </div>
-                        </div>
-                      </td>
+          <div className="space-y-2.5">
+            {tenants.map((t) => {
+              const isActive = t.status === 'active';
+              return (
+                <div key={t.id} className="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-9 h-9 rounded-full bg-brand-50 text-brand-700 font-bold text-xs flex items-center justify-center shrink-0 border border-brand-200">
+                        {t.name
+                          .split(' ')
+                          .map((n) => n[0])
+                          .join('')
+                          .toUpperCase()
+                          .slice(0, 2)}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="font-bold text-xs text-slate-900 truncate">{t.name}</div>
+                        <div className="text-[11px] text-slate-500 font-mono">{t.phone}</div>
+                      </div>
+                    </div>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider shrink-0 ${
+                        isActive
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          : 'bg-slate-100 text-slate-600'
+                      }`}
+                    >
+                      {isActive ? 'Active' : 'Checked Out'}
+                    </span>
+                  </div>
 
-                      <td className="py-3.5 px-4">
-                        {isActive ? (
-                          <span className="font-bold text-slate-800">
-                            Room {t.room_number || '—'} / Bed {t.bed_number || '—'}
-                          </span>
-                        ) : (
-                          <span className="text-slate-400 italic">Checked Out</span>
-                        )}
-                      </td>
+                  {/* Financials & Stay Info */}
+                  <div className="grid grid-cols-2 gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-[11px]">
+                    <div>
+                      <span className="text-[10px] text-slate-400 font-bold uppercase block">Allocation</span>
+                      <span className="font-bold text-slate-800">
+                        {isActive ? `Room ${t.room_number || '—'} · Bed ${t.bed_number || '—'}` : 'Checked Out'}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-slate-400 font-bold uppercase block">Rent / Deposit</span>
+                      <span className="font-extrabold text-slate-900">{formatCurrency(t.rent)}</span>
+                      <span className="text-slate-500 font-medium"> · Dep {formatCurrency(t.deposit)}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-slate-400 font-bold uppercase block">Stay Period</span>
+                      <span className="text-slate-700 font-semibold">Joined {t.joined_date}</span>
+                      {t.checkout_date && <span className="text-rose-600 block">Left {t.checkout_date}</span>}
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-slate-400 font-bold uppercase block">Emergency</span>
+                      <span className="text-slate-700 font-semibold truncate block">
+                        {t.emergency_name || '—'}
+                      </span>
+                      {t.emergency_phone && (
+                        <span className="text-[10px] text-slate-400 font-mono">{t.emergency_phone}</span>
+                      )}
+                    </div>
+                  </div>
 
-                      <td className="py-3.5 px-4 font-bold text-slate-800">{formatCurrency(t.rent)}</td>
-                      <td className="py-3.5 px-4 text-slate-600 font-semibold">{formatCurrency(t.deposit)}</td>
-                      <td className="py-3.5 px-4 text-xs text-slate-500">
-                        <div>Joined: {t.joined_date}</div>
-                        {t.checkout_date && <div className="text-rose-600">Left: {t.checkout_date}</div>}
-                      </td>
-
-                      <td className="py-3.5 px-4">
-                        {t.share_contact ? (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-                            <ShieldCheck className="w-3 h-3" /> Shared
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
-                            <ShieldAlert className="w-3 h-3" /> Private
-                          </span>
-                        )}
-                      </td>
-
-                      <td className="py-3.5 px-4 text-xs text-slate-600">
-                        {t.emergency_name ? (
-                          <div>
-                            <span className="font-bold text-slate-800">{t.emergency_name}</span>
-                            <div className="text-slate-400 font-mono">{t.emergency_phone || '—'}</div>
-                          </div>
-                        ) : (
-                          <span className="text-slate-400">—</span>
-                        )}
-                      </td>
-
-                      <td className="py-3.5 px-4">
-                        <span
-                          className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${
-                            isActive
-                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                              : 'bg-slate-100 text-slate-600'
-                          }`}
-                        >
-                          {isActive ? 'Active' : 'Checked Out'}
+                  <div className="flex items-center justify-between pt-1">
+                    <div>
+                      {t.share_contact ? (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                          <ShieldCheck className="w-3 h-3" /> Contact Shared
                         </span>
-                      </td>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
+                          <ShieldAlert className="w-3 h-3" /> Private Contact
+                        </span>
+                      )}
+                    </div>
 
-                      <td className="py-3.5 px-4 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            onClick={() => onEditTenant(t)}
-                            title="Edit Tenant"
-                            className="p-1.5 text-slate-500 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
-                          {isActive ? (
-                            <button
-                              onClick={() => handleCheckout(t)}
-                              disabled={actioningTenantId === t.id}
-                              title="Check Out Tenant"
-                              aria-label={`Check out ${t.name}`}
-                              className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition disabled:opacity-50"
-                            >
-                              {actioningTenantId === t.id ? (
-                                <InlineSpinner size={14} className="text-rose-600" />
-                              ) : (
-                                <LogOut className="w-3.5 h-3.5" />
-                              )}
-                            </button>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        onClick={() => onEditTenant(t)}
+                        title="Edit Tenant"
+                        aria-label={`Edit ${t.name}`}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-slate-600 hover:text-brand-600 bg-slate-100 hover:bg-brand-50 rounded-lg text-[11px] font-bold transition"
+                      >
+                        <Edit2 className="w-3 h-3" />
+                        <span>Edit</span>
+                      </button>
+                      {isActive ? (
+                        <button
+                          onClick={() => handleCheckout(t)}
+                          disabled={actioningTenantId === t.id}
+                          title="Check Out Tenant"
+                          aria-label={`Check out ${t.name}`}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg text-[11px] font-bold transition disabled:opacity-50"
+                        >
+                          {actioningTenantId === t.id ? (
+                            <InlineSpinner size={12} className="text-rose-600" />
                           ) : (
-                            <button
-                              onClick={() => handleRestore(t)}
-                              disabled={actioningTenantId === t.id}
-                              title="Restore Tenant"
-                              aria-label={`Restore ${t.name}`}
-                              className="p-1.5 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition disabled:opacity-50"
-                            >
-                              {actioningTenantId === t.id ? (
-                                <InlineSpinner size={14} className="text-emerald-600" />
-                              ) : (
-                                <RotateCcw className="w-3.5 h-3.5" />
-                              )}
-                            </button>
+                            <LogOut className="w-3 h-3" />
                           )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                          <span>Check Out</span>
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => handleRestore(t)}
+                          disabled={actioningTenantId === t.id}
+                          title="Restore Tenant"
+                          aria-label={`Restore ${t.name}`}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg text-[11px] font-bold transition disabled:opacity-50"
+                        >
+                          {actioningTenantId === t.id ? (
+                            <InlineSpinner size={12} className="text-emerald-600" />
+                          ) : (
+                            <RotateCcw className="w-3 h-3" />
+                          )}
+                          <span>Restore</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
       </div>

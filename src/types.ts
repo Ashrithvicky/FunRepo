@@ -1,5 +1,16 @@
 export type UserRole = 'superadmin' | 'owner' | 'tenant';
 
+export type OwnerTab =
+  | 'dashboard'
+  | 'rooms'
+  | 'tenants'
+  | 'rent'
+  | 'reminders'
+  | 'expenses'
+  | 'complaints'
+  | 'notices'
+  | 'backup';
+
 export interface User {
   id: number;
   name: string;

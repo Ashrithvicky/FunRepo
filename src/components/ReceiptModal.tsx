@@ -1,6 +1,6 @@
 import React from 'react';
 import { Payment } from '../types';
-import { Printer, X, CheckCircle2 } from 'lucide-react';
+import { Printer, Share2, X, CheckCircle2 } from 'lucide-react';
 import { formatIndianDate, formatRentPeriod } from '../utils/validation';
 import { BrandLogo } from './BrandLogo';
 
@@ -13,7 +13,32 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ payment, onClose }) 
   if (!payment) return null;
 
   const handlePrint = () => {
-    window.print();
+    // On a real browser: use the system print dialog (saves as PDF too).
+    // In a future Capacitor build, replace this with @capacitor/share or
+    // a PDF library so it works on Android / iOS without window.print().
+    if (typeof window !== 'undefined' && window.print) {
+      window.print();
+    }
+  };
+
+  // Share receipt text via the Web Share API when available (Android/iOS WebView).
+  const canShare = typeof navigator !== 'undefined' && !!navigator.share;
+  const handleShare = async () => {
+    const text = [
+      `StayDesk – Rent Receipt`,
+      `Receipt No: ${payment.receipt_no}`,
+      `Tenant: ${payment.tenant_name || 'Tenant'}`,
+      `Room: ${payment.room_number || '—'} / Bed: ${payment.bed_number || '—'}`,
+      `Period: ${formatRentPeriod(payment.period)}`,
+      `Amount: ${new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(payment.amount)}`,
+      `Mode: ${payment.method}`,
+      `Date: ${formatIndianDate(payment.date)}`,
+    ].join('\n');
+    try {
+      await navigator.share({ title: 'Rent Receipt', text });
+    } catch {
+      // User cancelled or not supported — silent
+    }
   };
 
   const formatCurrency = (amount: number) => {
@@ -25,10 +50,10 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ payment, onClose }) 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden flex flex-col max-h-[92vh]">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm">
+      <div className="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden flex flex-col max-h-[92vh]">
         {/* Modal Header (No Print) */}
-        <div className="no-print flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50">
+        <div className="no-print flex items-center justify-between px-5 py-3.5 sm:px-6 sm:py-4 border-b border-slate-100 bg-slate-50 shrink-0">
           <div className="flex items-center gap-2">
             <span className="p-1.5 bg-emerald-100 text-emerald-700 rounded-lg">
               <CheckCircle2 className="w-5 h-5" />
@@ -44,7 +69,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ payment, onClose }) 
         </div>
 
         {/* Printable Receipt Body */}
-        <div id="printable-receipt" className="p-8 space-y-6 text-slate-800 bg-white">
+        <div id="printable-receipt" className="p-5 sm:p-8 space-y-4 sm:space-y-6 text-slate-800 bg-white overflow-y-auto">
           {/* Header */}
           <div className="flex justify-between items-start border-b-2 border-brand-600 pb-5">
             <div>
@@ -105,19 +130,30 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ payment, onClose }) 
         </div>
 
         {/* Modal Actions (No Print) */}
-        <div className="no-print flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-100 bg-slate-50">
+        <div className="no-print flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 sm:gap-3 px-5 py-3.5 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-4 border-t border-slate-100 bg-slate-50 shrink-0">
           <button
             onClick={onClose}
             className="px-4 py-2 text-sm font-semibold text-slate-600 hover:text-slate-800 rounded-xl hover:bg-slate-200 transition"
           >
             Close
           </button>
+          {/* Share button — shown on mobile / Capacitor if Web Share API available */}
+          {canShare && (
+            <button
+              onClick={handleShare}
+              className="inline-flex items-center gap-2 px-5 py-2 text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-sm transition active:scale-95"
+            >
+              <Share2 className="w-4 h-4" />
+              Share Receipt
+            </button>
+          )}
+          {/* Print button — desktop/browser only */}
           <button
             onClick={handlePrint}
             className="inline-flex items-center gap-2 px-5 py-2 text-sm font-bold text-white bg-brand-600 hover:bg-brand-700 rounded-xl shadow-sm transition active:scale-95"
           >
             <Printer className="w-4 h-4" />
-            Print / Save as PDF
+            Print / Save PDF
           </button>
         </div>
       </div>

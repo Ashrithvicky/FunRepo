@@ -211,15 +211,15 @@ export const RoomCardSkeleton: React.FC = () => (
   </div>
 );
 
-/** Grid of 6 room card skeletons (3-col). */
+/** List of room card skeletons (mobile single-column). */
 export const RoomsGridSkeleton: React.FC = () => (
   <div
     role="status"
     aria-busy="true"
     aria-label="Loading rooms and bed status..."
-    className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+    className="grid grid-cols-1 gap-3.5"
   >
-    {Array.from({ length: 6 }).map((_, i) => (
+    {Array.from({ length: 4 }).map((_, i) => (
       <RoomCardSkeleton key={i} />
     ))}
   </div>
@@ -289,181 +289,131 @@ export const ComplaintCardSkeleton: React.FC = () => (
 // Page-level skeletons
 // ---------------------------------------------------------------------------
 
-/** Full dashboard page skeleton: banner + 4 stat cards + 2-col visual grid + table. */
+/** Full dashboard page skeleton (mobile-only layout). */
 export const DashboardSkeleton: React.FC = () => (
   <div
     role="status"
     aria-busy="true"
     aria-label="Loading property dashboard..."
-    className="space-y-6"
+    className="space-y-4"
   >
     {/* Welcome Banner Skeleton */}
-    <div className="bg-gradient-to-r from-brand-900 via-brand-800 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6">
-      <div className="space-y-3">
-        <div className="h-5 w-32 rounded-full bg-brand-700/60 motion-safe:animate-pulse" />
-        <div className="h-8 w-64 rounded-xl bg-brand-700/40 motion-safe:animate-pulse" />
-        <div className="h-4 w-96 max-w-full rounded bg-brand-700/20 motion-safe:animate-pulse" />
+    <div className="bg-gradient-to-r from-brand-900 via-brand-800 to-slate-900 rounded-3xl p-4 text-white shadow-xl flex flex-col gap-4">
+      <div className="space-y-2">
+        <div className="h-4 w-28 rounded-full bg-brand-700/60 motion-safe:animate-pulse" />
+        <div className="h-6 w-52 rounded-xl bg-brand-700/40 motion-safe:animate-pulse" />
+        <div className="h-3.5 w-64 max-w-full rounded bg-brand-700/20 motion-safe:animate-pulse" />
       </div>
-      <div className="flex flex-wrap items-center gap-2.5">
-        <div className="h-10 w-32 rounded-xl bg-white/20 motion-safe:animate-pulse" />
-        <div className="h-10 w-32 rounded-xl bg-emerald-500/30 motion-safe:animate-pulse" />
-        <div className="h-10 w-28 rounded-xl bg-slate-800 motion-safe:animate-pulse" />
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="h-9 w-28 rounded-xl bg-white/20 motion-safe:animate-pulse" />
+        <div className="h-9 w-28 rounded-xl bg-emerald-500/30 motion-safe:animate-pulse" />
       </div>
     </div>
 
-    {/* Metric Cards Skeleton */}
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    {/* Metric Cards Skeleton (2-column compact grid) */}
+    <div className="grid grid-cols-2 gap-2.5">
       {Array.from({ length: 4 }).map((_, i) => (
         <StatCardSkeleton key={i} />
       ))}
     </div>
 
-    {/* Secondary 2-col visual grid */}
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <div className="lg:col-span-2 bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
+    {/* Collection & Requests Skeleton */}
+    <div className="space-y-4">
+      <div className="bg-white rounded-3xl p-4 border border-slate-200 shadow-sm space-y-3">
         <div className="flex justify-between items-center">
-          <SkeletonBox className="h-5 w-40" />
-          <SkeletonBox className="h-4 w-28" />
+          <SkeletonBox className="h-4 w-36" />
+          <SkeletonBox className="h-3 w-24" />
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+        <div className="grid grid-cols-3 gap-2 pt-1">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="p-4 rounded-2xl bg-slate-50 space-y-2">
-              <SkeletonBox className="h-3 w-20" />
-              <SkeletonBox className="h-6 w-24" />
+            <div key={i} className="p-3 rounded-2xl bg-slate-50 space-y-1.5">
+              <SkeletonBox className="h-2.5 w-14" />
+              <SkeletonBox className="h-5 w-16" />
             </div>
           ))}
         </div>
       </div>
-      <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
-        <div className="space-y-3">
-          <div className="flex justify-between items-center">
-            <SkeletonBox className="h-5 w-32" />
-            <SkeletonBox className="h-3 w-20" />
-          </div>
-          <div className="p-5 rounded-2xl bg-brand-50/60 border border-brand-100 flex flex-col items-center justify-center py-6 space-y-2">
-            <SkeletonBox className="h-10 w-24" />
-            <SkeletonBox className="h-3 w-36" />
-          </div>
-        </div>
-      </div>
     </div>
 
-    {/* Outstanding Rent Attention Table */}
-    <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="space-y-1">
-          <SkeletonBox className="h-5 w-44" />
-          <SkeletonBox className="h-3 w-64" />
-        </div>
-        <SkeletonBox className="h-4 w-36" />
-      </div>
-      <TableSkeleton cols={6} rows={4} className="border-0 shadow-none rounded-none" />
+    {/* Outstanding Rent Cards Skeleton */}
+    <div className="bg-white rounded-3xl p-4 border border-slate-200 shadow-sm space-y-3">
+      <SkeletonBox className="h-4 w-44" />
+      {Array.from({ length: 3 }).map((_, i) => (
+        <CardSkeleton key={i} className="p-3.5" />
+      ))}
     </div>
   </div>
 );
 
 /**
- * TenantPortal skeleton:
- * banner + 3 overview cards + roommates + payment table rows (5 cols).
+ * TenantPortal skeleton (mobile-only layout).
  */
 export const TenantPortalSkeleton: React.FC = () => (
   <div
     role="status"
     aria-busy="true"
     aria-label="Loading your personal tenant portal..."
-    className="max-w-5xl mx-auto space-y-8 pb-12"
+    className="max-w-lg mx-auto space-y-4 pb-12"
   >
     {/* Banner */}
-    <div className="bg-gradient-to-r from-brand-900 via-brand-800 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6">
-      <div className="space-y-3">
-        <div className="h-5 w-36 rounded-full bg-brand-700/60 motion-safe:animate-pulse" />
-        <div className="h-8 w-48 rounded-xl bg-brand-700/40 motion-safe:animate-pulse" />
-        <div className="h-4 w-72 rounded bg-brand-700/20 motion-safe:animate-pulse" />
-      </div>
-      <div className="h-10 w-48 rounded-xl bg-slate-800 motion-safe:animate-pulse" />
+    <div className="bg-gradient-to-r from-brand-900 via-brand-800 to-slate-900 rounded-3xl p-4 text-white shadow-xl space-y-3">
+      <div className="h-4 w-32 rounded-full bg-brand-700/60 motion-safe:animate-pulse" />
+      <div className="h-6 w-44 rounded-xl bg-brand-700/40 motion-safe:animate-pulse" />
+      <div className="h-3.5 w-60 rounded bg-brand-700/20 motion-safe:animate-pulse" />
     </div>
 
     {/* 3 Overview Cards */}
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <div className="grid grid-cols-1 gap-3">
       {Array.from({ length: 3 }).map((_, i) => (
         <StatCardSkeleton key={i} />
       ))}
     </div>
 
     {/* Roommates Card Skeleton */}
-    <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 space-y-4">
-      <div className="flex items-center gap-2">
-        <SkeletonBox className="h-5 w-5 rounded" />
-        <SkeletonBox className="h-5 w-48" />
-      </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-        {Array.from({ length: 3 }).map((_, i) => (
-          <div key={i} className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
+    <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-4 space-y-3">
+      <SkeletonBox className="h-4 w-40" />
+      <div className="grid grid-cols-1 gap-2.5">
+        {Array.from({ length: 2 }).map((_, i) => (
+          <div key={i} className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
             <SkeletonBox className="h-4 w-28" />
-            <SkeletonBox className="h-3 w-20" />
             <SkeletonBox className="h-3 w-32" />
           </div>
         ))}
       </div>
     </div>
-
-    {/* Payments History Skeleton */}
-    <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 space-y-4">
-      <div className="flex items-center gap-2">
-        <SkeletonBox className="h-5 w-5 rounded" />
-        <SkeletonBox className="h-5 w-48" />
-      </div>
-      <TableSkeleton cols={5} rows={3} className="border-0 shadow-none rounded-none" />
-    </div>
   </div>
 );
 
 /**
- * SuperAdmin skeleton:
- * banner + 4 stat cards + properties table (6 cols) + audit log table (4 cols).
+ * SuperAdmin skeleton (mobile-only layout).
  */
 export const SuperAdminSkeleton: React.FC = () => (
   <div
     role="status"
     aria-busy="true"
     aria-label="Loading platform administrator dashboard..."
-    className="max-w-6xl mx-auto space-y-8 pb-12"
+    className="max-w-lg mx-auto space-y-4 pb-12"
   >
     {/* Header Banner */}
-    <div className="bg-gradient-to-r from-purple-950 via-purple-900 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6">
-      <div className="space-y-3">
-        <div className="h-5 w-36 rounded-full bg-purple-800/60 motion-safe:animate-pulse" />
-        <div className="h-8 w-64 rounded-xl bg-purple-800/40 motion-safe:animate-pulse" />
-        <div className="h-4 w-96 max-w-full rounded bg-purple-800/20 motion-safe:animate-pulse" />
-      </div>
-      <div className="h-10 w-44 rounded-xl bg-purple-500/30 motion-safe:animate-pulse" />
+    <div className="bg-gradient-to-r from-purple-950 via-purple-900 to-slate-900 rounded-3xl p-4 text-white shadow-xl space-y-3">
+      <div className="h-4 w-32 rounded-full bg-purple-800/60 motion-safe:animate-pulse" />
+      <div className="h-6 w-52 rounded-xl bg-purple-800/40 motion-safe:animate-pulse" />
+      <div className="h-9 w-40 rounded-xl bg-purple-500/30 motion-safe:animate-pulse" />
     </div>
 
     {/* Platform Metric Cards */}
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="grid grid-cols-2 gap-2.5">
       {Array.from({ length: 4 }).map((_, i) => (
         <StatCardSkeleton key={i} />
       ))}
     </div>
 
-    {/* Properties Table Skeleton */}
-    <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="space-y-1">
-          <SkeletonBox className="h-5 w-36" />
-          <SkeletonBox className="h-3 w-56" />
-        </div>
-      </div>
-      <TableSkeleton cols={6} rows={4} className="border-0 shadow-none rounded-none" />
-    </div>
-
-    {/* Audit Log Table Skeleton */}
-    <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 space-y-4">
-      <div className="flex items-center gap-2">
-        <SkeletonBox className="h-5 w-5 rounded" />
-        <SkeletonBox className="h-5 w-36" />
-      </div>
-      <TableSkeleton cols={4} rows={5} className="border-0 shadow-none rounded-none" />
+    {/* Properties Cards Skeleton */}
+    <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-4 space-y-3">
+      <SkeletonBox className="h-4 w-36" />
+      {Array.from({ length: 3 }).map((_, i) => (
+        <CardSkeleton key={i} className="p-3.5" />
+      ))}
     </div>
   </div>
 );
