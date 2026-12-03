@@ -3,7 +3,7 @@ import { Property, Complaint } from '../../types';
 import { api } from '../../services/api';
 import { useToast } from '../../components/Toast';
 import { ComplaintCardSkeleton, InlineSpinner } from '../../components/LoadingStates';
-import { Wrench, CheckCircle, Clock, AlertTriangle } from 'lucide-react';
+import { StyledSelect } from '../../components/StyledSelect';
 
 interface ComplaintsViewProps {
   property: Property;
@@ -28,6 +28,7 @@ export const ComplaintsView: React.FC<ComplaintsViewProps> = ({ property }) => {
   };
 
   useEffect(() => {
+    setLoading(true);
     loadComplaints();
   }, [property.id]);
 
@@ -123,43 +124,34 @@ export const ComplaintsView: React.FC<ComplaintsViewProps> = ({ property }) => {
                 </p>
               </div>
 
-              {/* Status Update Buttons */}
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                <span className="text-[11px] text-slate-400 font-medium">{item.created_at.slice(0, 10)}</span>
+              {/* Status Update Dropdown */}
+              <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+                <span className="text-[11px] text-slate-400 font-medium shrink-0">{item.created_at.slice(0, 10)}</span>
 
-                <div className="flex items-center gap-2">
-                  {item.status !== 'in_progress' && item.status !== 'resolved' && (
-                    <button
-                      onClick={() => handleUpdateStatus(item.id, 'in_progress')}
-                      disabled={updatingStatusId === item.id}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 font-bold text-xs transition disabled:opacity-50"
-                    >
-                      {updatingStatusId === item.id ? (
-                        <>
-                          <InlineSpinner size={12} className="text-blue-700" />
-                          <span>Updating...</span>
-                        </>
-                      ) : (
-                        <span>In Progress</span>
-                      )}
-                    </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="text-[11px] font-bold text-slate-500 whitespace-nowrap">
+                    Change Status to
+                  </span>
+                  {updatingStatusId === item.id && (
+                    <InlineSpinner size={12} className="text-brand-600 shrink-0" />
                   )}
-                  {item.status !== 'resolved' && (
-                    <button
-                      onClick={() => handleUpdateStatus(item.id, 'resolved')}
+                  <div className="w-[126px]">
+                    <StyledSelect
+                      value={item.status}
                       disabled={updatingStatusId === item.id}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-bold text-xs transition disabled:opacity-50"
+                      aria-label={`Change status for ${item.title}`}
+                      onValueChange={(nextStatus) => {
+                        if (nextStatus !== item.status) {
+                          handleUpdateStatus(item.id, nextStatus);
+                        }
+                      }}
+                      className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                     >
-                      {updatingStatusId === item.id ? (
-                        <>
-                          <InlineSpinner size={12} className="text-emerald-700" />
-                          <span>Updating...</span>
-                        </>
-                      ) : (
-                        <span>Resolve ✓</span>
-                      )}
-                    </button>
-                  )}
+                      <option value="pending">Pending</option>
+                      <option value="in_progress">In Progress</option>
+                      <option value="resolved">Resolved</option>
+                    </StyledSelect>
+                  </div>
                 </div>
               </div>
             </div>

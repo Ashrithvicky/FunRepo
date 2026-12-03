@@ -79,7 +79,7 @@ export const TicketDetailModal: React.FC<TicketDetailModalProps> = ({ ticket, on
       role="dialog"
       aria-modal="true"
       aria-labelledby="ticket-detail-title"
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 animate-in fade-in duration-150"
     >
       <div className="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden text-slate-900 max-h-[92vh] flex flex-col">
         {/* Header */}

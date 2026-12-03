@@ -3,23 +3,25 @@ import { Property, Payment } from '../../types';
 import { api } from '../../services/api';
 import { useToast } from '../../components/Toast';
 import { CardSkeleton } from '../../components/LoadingStates';
-import { Plus, Search, Printer, Calendar } from 'lucide-react';
+import { MonthYearPicker } from '../../components/MonthYearPicker';
+import { Search, Printer } from 'lucide-react';
 
 interface RentPaymentsViewProps {
   property: Property;
-  onOpenRecordPayment: () => void;
   onViewReceipt: (payment: Payment) => void;
 }
 
 export const RentPaymentsView: React.FC<RentPaymentsViewProps> = ({
   property,
-  onOpenRecordPayment,
   onViewReceipt,
 }) => {
   const { showToast } = useToast();
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
-  const [period, setPeriod] = useState(new Date().toISOString().slice(0, 7));
+  const [period, setPeriod] = useState(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  });
   const [search, setSearch] = useState('');
 
   const loadPayments = async () => {
@@ -61,42 +63,22 @@ export const RentPaymentsView: React.FC<RentPaymentsViewProps> = ({
   return (
     <div className="space-y-4">
       {/* Top Header */}
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-lg font-black text-slate-900 tracking-tight">Rent & Payments</h1>
-          <p className="text-[11px] text-slate-500 mt-0.5">
-            Receipts, partial payments & transaction refs
-          </p>
-        </div>
-        <button
-          onClick={onOpenRecordPayment}
-          className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition active:scale-95 shrink-0"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>Record</span>
-        </button>
+      <div className="min-w-0">
+        <h1 className="text-lg font-black text-slate-900 tracking-tight">Rent & Payments</h1>
+        <p className="text-[11px] text-slate-500 mt-0.5">
+          Receipts, partial payments & transaction refs
+        </p>
       </div>
 
       {/* Period Selector & Search */}
       <div className="flex flex-col gap-2.5">
-        <div className="flex items-center gap-2 bg-white px-3 py-2 rounded-xl border border-slate-200">
-          <Calendar className="w-4 h-4 text-brand-600 shrink-0" />
-          <span className="text-[10px] font-bold text-slate-700 uppercase">Month:</span>
-          <input
-            type="month"
-            className="bg-transparent text-xs font-bold text-slate-800 outline-none cursor-pointer flex-1 min-w-0"
-            value={period}
-            onChange={(e) => setPeriod(e.target.value)}
-          />
-          {period && (
-            <button
-              onClick={() => setPeriod('')}
-              className="text-[11px] font-bold text-brand-600 hover:text-brand-800 ml-1 shrink-0"
-            >
-              (All)
-            </button>
-          )}
-        </div>
+        <MonthYearPicker
+          value={period}
+          onChange={setPeriod}
+          label="Month"
+          allowAll
+          allLabel="All Months"
+        />
 
         <div className="relative w-full">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
@@ -124,7 +106,7 @@ export const RentPaymentsView: React.FC<RentPaymentsViewProps> = ({
           Array.from({ length: 4 }).map((_, i) => <CardSkeleton key={i} className="p-4" />)
         ) : filtered.length === 0 ? (
           <div className="py-10 text-center bg-white rounded-2xl border border-slate-200 text-slate-400 text-xs font-medium">
-            No payments recorded for this period. Tap Record to log one.
+            No payments recorded for this period.
           </div>
         ) : (
           <div className="space-y-2.5">

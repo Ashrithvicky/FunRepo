@@ -5,11 +5,12 @@ import { api } from '../services/api';
 import { Room, Tenant } from '../types';
 import { EMAIL_PATTERN, isValidEmail, isValidIndianPhone } from '../utils/validation';
 import { StyledSelect } from './StyledSelect';
-import { ButtonSpinner } from './LoadingStates';
+import { ButtonSpinner, InlineSpinner } from './LoadingStates';
 
 interface TenantModalProps {
   propertyId: number;
   rooms: Room[];
+  roomsLoading?: boolean;
   editingTenant?: Tenant | null;
   presetRoomId?: number;
   onClose: () => void;
@@ -19,6 +20,7 @@ interface TenantModalProps {
 export const TenantModal: React.FC<TenantModalProps> = ({
   propertyId,
   rooms,
+  roomsLoading = false,
   editingTenant,
   presetRoomId,
   onClose,
@@ -38,14 +40,11 @@ export const TenantModal: React.FC<TenantModalProps> = ({
     phone: editingTenant?.phone || '',
     email: editingTenant?.email || '',
     bedId: editingTenant?.bed_id || 0,
-    rent: editingTenant?.rent || 6500,
-    deposit: editingTenant?.deposit || 10000,
+    rent: editingTenant?.rent !== undefined ? String(editingTenant.rent) : '6500',
+    deposit: editingTenant?.deposit !== undefined ? String(editingTenant.deposit) : '10000',
     joinedDate: editingTenant?.joined_date || new Date().toISOString().slice(0, 10),
-    idType: editingTenant?.id_type || 'Aadhaar (last 4 only)',
-    idDetail: editingTenant?.id_detail || '',
     emergencyName: editingTenant?.emergency_name || '',
     emergencyPhone: editingTenant?.emergency_phone || '',
-    shareContact: !!editingTenant?.share_contact,
     createPortalAccount: true,
   });
 
@@ -55,8 +54,20 @@ export const TenantModal: React.FC<TenantModalProps> = ({
   ) || [];
 
   useEffect(() => {
-    if (!editingTenant && availableBeds.length > 0 && !form.bedId) {
-      setForm((prev) => ({ ...prev, bedId: availableBeds[0].id }));
+    if (rooms.length === 0) return;
+    if (!selectedRoomId || !rooms.some((r) => r.id === selectedRoomId)) {
+      const nextRoomId = presetRoomId || editingTenant?.room_id || rooms[0].id;
+      setSelectedRoomId(nextRoomId);
+    }
+  }, [rooms, selectedRoomId, presetRoomId, editingTenant]);
+
+  useEffect(() => {
+    if (!editingTenant && availableBeds.length > 0) {
+      setForm((prev) =>
+        availableBeds.some((b) => b.id === prev.bedId)
+          ? prev
+          : { ...prev, bedId: availableBeds[0].id }
+      );
     }
   }, [selectedRoomId, availableBeds, editingTenant]);
 
@@ -66,9 +77,36 @@ export const TenantModal: React.FC<TenantModalProps> = ({
       showToast('Name and Contact Number are required', 'error');
       return;
     }
-
-    if (!editingTenant && !form.bedId) {
-      showToast('Please select an available bed in this room', 'error');
+    if (!isValidIndianPhone(form.phone.trim())) {
+      showToast('Enter a valid 10-digit Indian contact number', 'error');
+      return;
+    }
+    if (!form.email.trim() || !isValidEmail(form.email.trim())) {
+      showToast('Please enter a valid Email address', 'error');
+      return;
+    }
+    if (!form.joinedDate) {
+      showToast('Joining Date is required', 'error');
+      return;
+    }
+    if (!editingTenant && (!selectedRoomId || !form.bedId)) {
+      showToast('Please select a room and an available bed', 'error');
+      return;
+    }
+    if (form.rent === '' || isNaN(Number(form.rent)) || Number(form.rent) < 0) {
+      showToast('Monthly Rent is required', 'error');
+      return;
+    }
+    if (form.deposit === '' || isNaN(Number(form.deposit)) || Number(form.deposit) < 0) {
+      showToast('Security Deposit is required', 'error');
+      return;
+    }
+    if (!form.emergencyName.trim()) {
+      showToast('Emergency Contact Name is required', 'error');
+      return;
+    }
+    if (!form.emergencyPhone.trim() || !isValidIndianPhone(form.emergencyPhone.trim())) {
+      showToast('Enter a valid 10-digit Emergency Phone number', 'error');
       return;
     }
 
@@ -78,14 +116,11 @@ export const TenantModal: React.FC<TenantModalProps> = ({
         await api.updateTenant(editingTenant.id, {
           name: form.name.trim(),
           phone: form.phone.trim(),
-          email: form.email.trim() || undefined,
+          email: form.email.trim(),
           rent: Number(form.rent),
           deposit: Number(form.deposit),
-          id_type: form.idType,
-          id_detail: form.idDetail.trim(),
           emergency_name: form.emergencyName.trim(),
           emergency_phone: form.emergencyPhone.trim(),
-          share_contact: form.shareContact ? 1 : 0,
         });
         showToast('Tenant details updated successfully');
       } else {
@@ -94,15 +129,12 @@ export const TenantModal: React.FC<TenantModalProps> = ({
           bedId: form.bedId,
           name: form.name.trim(),
           phone: form.phone.trim(),
-          email: form.email.trim() || undefined,
+          email: form.email.trim(),
           rent: Number(form.rent),
           deposit: Number(form.deposit),
           joinedDate: form.joinedDate,
-          id_type: form.idType,
-          id_detail: form.idDetail.trim(),
           emergency_name: form.emergencyName.trim(),
           emergency_phone: form.emergencyPhone.trim(),
-          share_contact: form.shareContact ? 1 : 0,
           createPortalAccount: form.createPortalAccount,
         });
         showToast(`Tenant ${form.name} checked in successfully!`);
@@ -117,7 +149,7 @@ export const TenantModal: React.FC<TenantModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60">
       <div className="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 max-w-xl w-full sm:my-8 overflow-hidden max-h-[92vh] flex flex-col">
         <div className="flex items-center justify-between px-5 py-3.5 sm:px-6 sm:py-4 border-b border-slate-100 bg-slate-50 shrink-0">
           <div className="flex items-center gap-2">
@@ -178,10 +210,11 @@ export const TenantModal: React.FC<TenantModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                Email (Optional)
+                Email *
               </label>
               <input
                 type="email"
+                required
                 pattern={EMAIL_PATTERN}
                 placeholder="tenant@example.com"
                 aria-invalid={emailFormatInvalid || undefined}
@@ -212,6 +245,12 @@ export const TenantModal: React.FC<TenantModalProps> = ({
 
           {/* Allocation */}
           {!editingTenant && (
+            roomsLoading && rooms.length === 0 ? (
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center gap-2 text-xs font-bold text-slate-600">
+                <InlineSpinner size={14} className="text-brand-600" />
+                <span>Loading rooms & vacant beds...</span>
+              </div>
+            ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
@@ -225,7 +264,7 @@ export const TenantModal: React.FC<TenantModalProps> = ({
                     setSelectedRoomId(rId);
                     const rm = rooms.find((r) => r.id === rId);
                     if (rm?.rent_per_bed) {
-                      setForm((prev) => ({ ...prev, rent: rm.rent_per_bed }));
+                      setForm((prev) => ({ ...prev, rent: String(rm.rent_per_bed) }));
                     }
                   }}
                 >
@@ -257,6 +296,7 @@ export const TenantModal: React.FC<TenantModalProps> = ({
                 </StyledSelect>
               </div>
             </div>
+            )
           )}
 
           {/* Financials */}
@@ -272,64 +312,34 @@ export const TenantModal: React.FC<TenantModalProps> = ({
                 required
                 className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-brand-500"
                 value={form.rent}
-                onChange={(e) => setForm({ ...form, rent: Number(e.target.value) })}
+                onChange={(e) => setForm({ ...form, rent: e.target.value })}
               />
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                Security Deposit (₹)
+                Security Deposit (₹) *
               </label>
               <input
                 type="number"
                 min="0"
                 step="500"
+                required
                 className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-brand-500"
                 value={form.deposit}
-                onChange={(e) => setForm({ ...form, deposit: Number(e.target.value) })}
+                onChange={(e) => setForm({ ...form, deposit: e.target.value })}
               />
             </div>
           </div>
 
-          {/* ID & Emergency */}
+          {/* Emergency Contact */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                ID Proof Type
-              </label>
-              <StyledSelect
-                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-brand-500"
-                value={form.idType}
-                onValueChange={(idType) => setForm({ ...form, idType })}
-              >
-                <option value="Aadhaar (last 4 only)">Aadhaar (last 4 only)</option>
-                <option value="Passport">Passport</option>
-                <option value="Driving licence">Driving licence</option>
-                <option value="Voter ID">Voter ID</option>
-                <option value="College / Work ID">College / Work ID</option>
-                <option value="Not recorded">Not recorded</option>
-              </StyledSelect>
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                ID Reference / Digits
+                Emergency Contact Name *
               </label>
               <input
                 type="text"
-                placeholder="e.g. 4 digits or ID number"
-                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-brand-500"
-                value={form.idDetail}
-                onChange={(e) => setForm({ ...form, idDetail: e.target.value })}
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                Emergency Contact Name
-              </label>
-              <input
-                type="text"
+                required
                 placeholder="Parent / Guardian name"
                 className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-brand-500"
                 value={form.emergencyName}
@@ -338,10 +348,11 @@ export const TenantModal: React.FC<TenantModalProps> = ({
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                Emergency Phone
+                Emergency Phone *
               </label>
               <input
                 type="tel"
+                required
                 inputMode="numeric"
                 pattern="[6-9][0-9]{9}"
                 maxLength={10}
@@ -359,21 +370,6 @@ export const TenantModal: React.FC<TenantModalProps> = ({
                 }}
               />
             </div>
-          </div>
-
-          {/* Privacy Consent */}
-          <div className="pt-2">
-            <label className="flex items-start gap-3 p-3 rounded-xl bg-blue-50 border border-blue-200 cursor-pointer">
-              <input
-                type="checkbox"
-                className="mt-0.5 rounded text-brand-600 focus:ring-brand-500 w-4 h-4 shrink-0"
-                checked={form.shareContact}
-                onChange={(e) => setForm({ ...form, shareContact: e.target.checked })}
-              />
-              <span className="text-xs text-blue-900 leading-relaxed font-medium">
-                <strong>Roommate Privacy Consent:</strong> Tenant has consented to share their phone number with other verified roommates in the same room.
-              </span>
-            </label>
           </div>
 
           {!editingTenant && (

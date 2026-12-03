@@ -3,7 +3,8 @@ import { Property, ReminderTenant, Payment } from '../../types';
 import { api } from '../../services/api';
 import { useToast } from '../../components/Toast';
 import { CardSkeleton } from '../../components/LoadingStates';
-import { MessageCircle, CheckCircle2, Calendar, Printer } from 'lucide-react';
+import { MonthYearPicker } from '../../components/MonthYearPicker';
+import { MessageCircle, CheckCircle2, Printer } from 'lucide-react';
 
 interface RemindersViewProps {
   property: Property;
@@ -61,16 +62,11 @@ export const RemindersView: React.FC<RemindersViewProps> = ({ property, onViewRe
           </p>
         </div>
 
-        <div className="flex items-center gap-2 bg-white px-3 py-2 rounded-xl border border-slate-200 w-full">
-          <Calendar className="w-4 h-4 text-brand-600 shrink-0" />
-          <span className="text-[10px] font-bold text-slate-700 uppercase">Billing Month:</span>
-          <input
-            type="month"
-            className="bg-transparent text-xs font-bold text-slate-800 outline-none cursor-pointer flex-1 min-w-0"
-            value={period}
-            onChange={(e) => setPeriod(e.target.value)}
-          />
-        </div>
+        <MonthYearPicker
+          value={period}
+          onChange={setPeriod}
+          label="Billing Month"
+        />
       </div>
 
       {/* Outstanding Rent Cards */}
@@ -121,7 +117,7 @@ export const RemindersView: React.FC<RemindersViewProps> = ({ property, onViewRe
                   href={t.whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] shadow-sm transition shrink-0 active:scale-95"
+                  className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-[11px] shadow-sm transition shrink-0 active:scale-95"
                 >
                   <MessageCircle className="w-3.5 h-3.5" />
                   <span>WhatsApp</span>

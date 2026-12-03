@@ -19,14 +19,26 @@ import { SuperAdminPortal } from './pages/superadmin/SuperAdminPortal';
 // Modals
 import { RoomModal } from './components/RoomModal';
 import { TenantModal } from './components/TenantModal';
-import { PaymentModal } from './components/PaymentModal';
 import { ExpenseModal } from './components/ExpenseModal';
 import { NoticeModal } from './components/NoticeModal';
 import { ReceiptModal } from './components/ReceiptModal';
 import { AppInitSkeleton } from './components/LoadingStates';
 import { api } from './services/api';
 import { OwnerTab, Payment, Room, Tenant } from './types';
-import { BellRing, PieChart, Wrench, Megaphone, Download, Plus, X } from 'lucide-react';
+import {
+  LayoutDashboard,
+  Grid,
+  Users,
+  IndianRupee,
+  BellRing,
+  PieChart,
+  Wrench,
+  Megaphone,
+  Download,
+  Building,
+  Plus,
+  X,
+} from 'lucide-react';
 
 export const App: React.FC = () => {
   const { user, token, activeProperty, loading } = useAuth();
@@ -44,46 +56,55 @@ export const App: React.FC = () => {
   const [showTenantModal, setShowTenantModal] = useState(false);
   const [editingTenant, setEditingTenant] = useState<Tenant | null>(null);
   const [presetRoomId, setPresetRoomId] = useState<number | undefined>();
-  const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [showExpenseModal, setShowExpenseModal] = useState(false);
   const [showNoticeModal, setShowNoticeModal] = useState(false);
   const [activeReceipt, setActiveReceipt] = useState<Payment | null>(null);
 
-  // Loaded rooms & tenants for modal dropdowns
+  // Loaded rooms for modal dropdowns
   const [modalRooms, setModalRooms] = useState<Room[]>([]);
-  const [modalTenants, setModalTenants] = useState<Tenant[]>([]);
+  const [modalRoomsLoading, setModalRoomsLoading] = useState(false);
 
-  // Mobile 'More' menu drawer
-  const [showMobileMore, setShowMobileMore] = useState(false);
+  // Left slide-out Admin drawer
+  const [showAdminDrawer, setShowAdminDrawer] = useState(false);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [currentTab, activeProperty?.id, user?.id]);
+
+  useEffect(() => {
+    if (!showAdminDrawer) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowAdminDrawer(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [showAdminDrawer]);
 
   const fetchModalData = async () => {
     if (!activeProperty) return;
+    setModalRoomsLoading(true);
     try {
-      const [r, t] = await Promise.all([
-        api.getRooms(activeProperty.id),
-        api.getTenants(activeProperty.id, 'active'),
-      ]);
+      const r = await api.getRooms(activeProperty.id);
       setModalRooms(r);
-      setModalTenants(t);
     } catch (e) {
       console.error('Error fetching modal reference data:', e);
+    } finally {
+      setModalRoomsLoading(false);
     }
   };
 
   const handleOpenAddTenant = (roomId?: number) => {
     setEditingTenant(null);
     setPresetRoomId(roomId);
-    fetchModalData().then(() => setShowTenantModal(true));
+    setShowTenantModal(true);
+    fetchModalData();
   };
 
   const handleOpenEditTenant = (tenant: Tenant) => {
     setEditingTenant(tenant);
     setPresetRoomId(tenant.room_id);
-    fetchModalData().then(() => setShowTenantModal(true));
-  };
-
-  const handleOpenRecordPayment = () => {
-    fetchModalData().then(() => setShowPaymentModal(true));
+    setShowTenantModal(true);
+    fetchModalData();
   };
 
   if (loading) {
@@ -131,19 +152,19 @@ export const App: React.FC = () => {
     );
   }
 
-  const mobileMoreItems: { id: OwnerTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-    { id: 'expenses', label: 'Expenses & Cash Flow', icon: PieChart },
+  const adminNavItems: { id: OwnerTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { id: 'rooms', label: 'Rooms & Beds', icon: Grid },
+    { id: 'tenants', label: 'Tenants', icon: Users },
+    { id: 'rent', label: 'Rent & Payments', icon: IndianRupee },
     { id: 'reminders', label: 'Reminders & Receipts', icon: BellRing },
+    { id: 'expenses', label: 'Expenses & Cash Flow', icon: PieChart },
     { id: 'complaints', label: 'Maintenance Tickets', icon: Wrench },
     { id: 'notices', label: 'Notices & Board', icon: Megaphone },
     { id: 'backup', label: 'Backup & Export', icon: Download },
   ];
 
   const mobileFabConfig: Partial<Record<OwnerTab, { label: string; onClick: () => void }>> = {
-    rooms: { label: 'Add New Room', onClick: () => setShowRoomModal(true) },
-    tenants: { label: 'Check-In New Tenant', onClick: () => handleOpenAddTenant() },
-    rent: { label: 'Record New Payment', onClick: handleOpenRecordPayment },
-    expenses: { label: 'Add Expense', onClick: () => setShowExpenseModal(true) },
     notices: { label: 'Post Announcement', onClick: () => setShowNoticeModal(true) },
   };
   const activeFab = activeProperty ? mobileFabConfig[currentTab] : undefined;
@@ -152,8 +173,8 @@ export const App: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-100 flex justify-center">
       <div className="w-full max-w-lg min-h-screen bg-slate-50 flex flex-col relative shadow-sm">
-        {/* Mobile-only top bar */}
-        <Navbar />
+        {/* Mobile-only top bar with left drawer toggle */}
+        <Navbar onToggleMobileMenu={() => setShowAdminDrawer(true)} />
 
         <main className="flex-1 p-3 pb-[calc(5.25rem+env(safe-area-inset-bottom))]">
           {!activeProperty ? (
@@ -168,6 +189,7 @@ export const App: React.FC = () => {
                   property={activeProperty}
                   onNavigate={setCurrentTab}
                   onOpenAddExpense={() => setShowExpenseModal(true)}
+                  onOpenAddNotice={() => setShowNoticeModal(true)}
                 />
               )}
 
@@ -190,7 +212,6 @@ export const App: React.FC = () => {
               {currentTab === 'rent' && (
                 <RentPaymentsView
                   property={activeProperty}
-                  onOpenRecordPayment={handleOpenRecordPayment}
                   onViewReceipt={setActiveReceipt}
                 />
               )}
@@ -246,56 +267,73 @@ export const App: React.FC = () => {
         <MobileNav
           currentTab={currentTab}
           onTabChange={setCurrentTab}
-          onOpenMore={() => setShowMobileMore(true)}
         />
       </div>
 
-      {/* Mobile More Sheet / Drawer */}
-      {showMobileMore && (
+      {/* Admin Dark Slide-Out Menu Drawer (60% width) */}
+      {showAdminDrawer && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/60"
-          onClick={() => setShowMobileMore(false)}
+          className="fixed inset-0 z-50 flex justify-center bg-slate-900/60"
+          onClick={() => setShowAdminDrawer(false)}
         >
-          <div
-            className="bg-white rounded-t-3xl p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] w-full max-w-lg space-y-2 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-2" />
-            <div className="flex justify-between items-center pb-2.5 border-b border-slate-100">
-              <span className="font-extrabold text-sm text-slate-900">More Management Views</span>
-              <button
-                type="button"
-                onClick={() => setShowMobileMore(false)}
-                aria-label="Close menu"
-                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl hover:bg-slate-100 transition"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="space-y-1 pt-1">
-              {mobileMoreItems.map((item) => {
-                const Icon = item.icon;
-                const isActive = currentTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      setCurrentTab(item.id);
-                      setShowMobileMore(false);
-                    }}
-                    className={`w-full flex items-center gap-3 py-2.5 px-3 rounded-xl text-xs font-bold transition active:scale-[0.99] ${
-                      isActive
-                        ? 'bg-brand-50 text-brand-700 border border-brand-200/70'
-                        : 'text-slate-700 hover:bg-slate-100'
-                    }`}
-                  >
-                    <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-brand-600' : 'text-slate-400'}`} />
-                    <span>{item.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+          <div className="w-full max-w-lg h-full flex">
+            <aside
+              aria-label="Management Navigation"
+              className="w-[60%] h-full bg-slate-900 text-slate-300 border-r border-slate-800 flex flex-col shadow-2xl select-none pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Top Close Bar */}
+              <div className="h-12 flex items-center justify-end px-3 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setShowAdminDrawer(false)}
+                  aria-label="Close menu"
+                  className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Assigned PG Banner */}
+              {activeProperty && (
+                <div className="mx-3 px-3 py-2.5 rounded-xl bg-slate-800/80 border border-slate-700/60 flex items-center gap-2.5 shrink-0">
+                  <Building className="w-4 h-4 text-brand-400 shrink-0" />
+                  <div className="min-w-0">
+                    <span className="text-[10px] font-bold text-slate-400 block tracking-wider">Assigned PG</span>
+                    <span className="text-xs font-bold text-white truncate block">{activeProperty.name}</span>
+                  </div>
+                </div>
+              )}
+
+              {/* Navigation Items */}
+              <nav className="flex-1 px-2.5 py-3 space-y-1 overflow-y-auto">
+                <div className="px-2.5 pb-1.5 text-[10px] uppercase tracking-wider font-bold text-slate-500">
+                  Management
+                </div>
+                {adminNavItems.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = currentTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        setCurrentTab(item.id);
+                        setShowAdminDrawer(false);
+                      }}
+                      className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-left ${
+                        isActive
+                          ? 'bg-brand-600 text-white font-bold shadow-md shadow-brand-600/20'
+                          : 'text-slate-300 hover:text-white hover:bg-slate-800/70'
+                      }`}
+                    >
+                      <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-slate-400'}`} />
+                      <span className="truncate">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+            </aside>
           </div>
         </div>
       )}
@@ -315,22 +353,11 @@ export const App: React.FC = () => {
         <TenantModal
           propertyId={activeProperty.id}
           rooms={modalRooms}
+          roomsLoading={modalRoomsLoading}
           editingTenant={editingTenant}
           presetRoomId={presetRoomId}
           onClose={() => setShowTenantModal(false)}
           onSuccess={() => {
-            fetchModalData();
-          }}
-        />
-      )}
-
-      {activeProperty && showPaymentModal && (
-        <PaymentModal
-          propertyId={activeProperty.id}
-          tenants={modalTenants}
-          onClose={() => setShowPaymentModal(false)}
-          onSuccess={(receipt) => {
-            if (receipt) setActiveReceipt(receipt);
             fetchModalData();
           }}
         />

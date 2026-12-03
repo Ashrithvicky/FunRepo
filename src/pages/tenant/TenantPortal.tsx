@@ -479,7 +479,7 @@ export const TenantPortal: React.FC = () => {
           </div>
         </div>
 
-        {/* Roommates Card (Privacy Enforced!) */}
+        {/* Roommates Card */}
         <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-2.5 sm:mb-3">

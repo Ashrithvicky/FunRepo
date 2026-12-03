@@ -73,7 +73,6 @@ export interface Tenant {
   id_detail?: string;
   emergency_name?: string;
   emergency_phone?: string;
-  share_contact: number | boolean;
   rent: number;
   deposit: number;
   joined_date: string;

@@ -558,53 +558,6 @@ app.get('/api/properties/:propertyId/payments', authenticateToken, (req: AuthReq
   res.json(rows);
 });
 
-app.post('/api/properties/:propertyId/payments', authenticateToken, requireRole('superadmin', 'owner'), (req: AuthRequest, res: Response) => {
-  const propertyId = Number(req.params.propertyId);
-  if (!verifyPropertyAccess(req, propertyId)) {
-    res.status(403).json({ error: 'Access denied' });
-    return;
-  }
-
-  const { tenantId, period, amount, date, method, ref } = req.body;
-  if (!tenantId || !period || !amount || !date || !method) {
-    res.status(400).json({ error: 'Tenant, rent period, amount, date, and payment method are required' });
-    return;
-  }
-
-  const tenant = db.prepare('SELECT id, name, rent FROM tenants WHERE id = ? AND property_id = ?').get(tenantId, propertyId) as any;
-  if (!tenant) {
-    res.status(404).json({ error: 'Tenant not found' });
-    return;
-  }
-
-  const receiptNo = `SD-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
-  const finalRef = (ref || `TXN-${Date.now().toString().slice(-8)}`).trim();
-
-  const stmt = db.prepare(`
-    INSERT INTO payments (property_id, tenant_id, period, amount, date, method, ref, receipt_no, status, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'paid', ?)
-  `);
-
-  const result = stmt.run(
-    propertyId,
-    tenantId,
-    period,
-    Number(amount),
-    date,
-    method,
-    finalRef,
-    receiptNo,
-    new Date().toISOString()
-  );
-
-  logAudit(req.user!.id, 'RECORD_PAYMENT', `Receipt ${receiptNo}: ₹${amount} from ${tenant.name} (${period})`, req.ip);
-  res.status(201).json({
-    id: Number(result.lastInsertRowid),
-    receiptNo,
-    message: 'Payment recorded successfully',
-  });
-});
-
 app.get('/api/payments/:id/receipt', authenticateToken, (req: AuthRequest, res: Response) => {
   const paymentId = Number(req.params.id);
   const payment = db.prepare(`
@@ -955,7 +908,7 @@ app.get('/api/tenant/roommates', authenticateToken, (req: AuthRequest, res: Resp
 
   // Roommates in the SAME room only
   const roommates = db.prepare(`
-    SELECT t.id, t.name, t.share_contact, t.phone, b.bed_number
+    SELECT t.id, t.name, t.phone, b.bed_number
     FROM tenants t
     JOIN beds b ON t.bed_id = b.id
     WHERE t.room_id = ? AND t.status = 'active' AND t.id != ?
@@ -967,7 +920,6 @@ app.get('/api/tenant/roommates', authenticateToken, (req: AuthRequest, res: Resp
     id: r.id,
     name: r.name,
     bedNumber: r.bed_number,
-    shareContact: true,
     phone: r.phone || '9876543210',
   }));
 

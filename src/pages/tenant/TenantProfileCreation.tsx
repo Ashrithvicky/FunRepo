@@ -26,7 +26,9 @@ interface FormState {
   roomNumber: string;
   roomSharingType: string;
   joiningDate: string;
+  monthlyRent: string;
   depositAmount: string;
+  emergencyContactName: string;
   emergencyContactNumber: string;
 }
 
@@ -40,7 +42,9 @@ interface FormErrors {
   roomNumber?: string;
   roomSharingType?: string;
   joiningDate?: string;
+  monthlyRent?: string;
   depositAmount?: string;
+  emergencyContactName?: string;
   emergencyContactNumber?: string;
 }
 
@@ -60,7 +64,9 @@ export const TenantProfileCreation: React.FC<TenantProfileCreationProps> = ({
     roomNumber: '101',
     roomSharingType: 'Single',
     joiningDate: new Date().toISOString().slice(0, 10),
+    monthlyRent: '6500',
     depositAmount: '5000',
+    emergencyContactName: 'Ramesh Kumar',
     emergencyContactNumber: '9876543211',
   });
 
@@ -115,11 +121,23 @@ export const TenantProfileCreation: React.FC<TenantProfileCreationProps> = ({
         if (!trimmed) return 'Joining Date is required.';
         return undefined;
 
+      case 'monthlyRent':
+        if (!trimmed) return 'Monthly Rent is required.';
+        if (isNaN(Number(trimmed)) || Number(trimmed) < 0) {
+          return 'Enter a valid non-negative monthly rent (e.g. 6500).';
+        }
+        return undefined;
+
       case 'depositAmount':
         if (!trimmed) return 'Deposit Amount Paid is required.';
         if (isNaN(Number(trimmed)) || Number(trimmed) < 0) {
           return 'Enter a valid non-negative deposit amount (e.g. 5000).';
         }
+        return undefined;
+
+      case 'emergencyContactName':
+        if (!trimmed) return 'Emergency Contact Name is required.';
+        if (trimmed.length < 2) return 'Please enter at least 2 characters.';
         return undefined;
 
       case 'emergencyContactNumber':
@@ -151,7 +169,7 @@ export const TenantProfileCreation: React.FC<TenantProfileCreationProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    // Check all fields for inline validation warnings if user touched them
+    // Check all fields for inline validation warnings
     const fields: (keyof FormState)[] = [
       'name',
       'phoneNumber',
@@ -162,7 +180,9 @@ export const TenantProfileCreation: React.FC<TenantProfileCreationProps> = ({
       'roomNumber',
       'roomSharingType',
       'joiningDate',
+      'monthlyRent',
       'depositAmount',
+      'emergencyContactName',
       'emergencyContactNumber',
     ];
 
@@ -180,7 +200,10 @@ export const TenantProfileCreation: React.FC<TenantProfileCreationProps> = ({
     setTouched(newTouched);
     setErrors(newErrors);
 
-    // UI-only dummy flow for now: always show the success message dialog and allow continuing to the dashboard view
+    if (Object.keys(newErrors).length > 0) {
+      return;
+    }
+
     setShowSuccessModal(true);
   };
 
@@ -244,7 +267,7 @@ export const TenantProfileCreation: React.FC<TenantProfileCreationProps> = ({
             </p>
           </div>
 
-          {/* Form Fields: Ordered 1 to 11 */}
+          {/* Form Fields: Ordered 1 to 13 */}
           <div className="grid grid-cols-1 gap-y-4">
             {/* 1. Name */}
             <div>
@@ -552,16 +575,52 @@ export const TenantProfileCreation: React.FC<TenantProfileCreationProps> = ({
               )}
             </div>
 
-            {/* 10. Deposit Amount Paid */}
+            {/* 10. Monthly Rent */}
+            <div>
+              <label
+                htmlFor="field-monthlyRent"
+                className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+              >
+                10. Monthly Rent (₹) <span className="text-rose-500">*</span>
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                id="field-monthlyRent"
+                name="monthlyRent"
+                required
+                aria-required="true"
+                aria-invalid={errors.monthlyRent ? 'true' : undefined}
+                aria-describedby={errors.monthlyRent ? 'error-monthlyRent' : undefined}
+                placeholder="e.g. 6500"
+                value={form.monthlyRent}
+                onChange={(e) => handleChange('monthlyRent', e.target.value)}
+                onBlur={() => handleBlur('monthlyRent')}
+                className={`w-full px-3.5 py-2.5 bg-slate-50 border rounded-xl text-sm font-semibold text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none transition ${
+                  errors.monthlyRent
+                    ? 'border-rose-400 bg-rose-50/40 focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10'
+                    : 'border-slate-300 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10'
+                }`}
+              />
+              {errors.monthlyRent && (
+                <p id="error-monthlyRent" role="alert" className="mt-1 text-xs font-semibold text-rose-600 flex items-center gap-1">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  {errors.monthlyRent}
+                </p>
+              )}
+            </div>
+
+            {/* 11. Deposit Amount Paid */}
             <div>
               <label
                 htmlFor="field-depositAmount"
                 className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
               >
-                10. Deposit Amount Paid (₹) <span className="text-rose-500">*</span>
+                11. Deposit Amount Paid (₹) <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
+                inputMode="numeric"
                 id="field-depositAmount"
                 name="depositAmount"
                 required
@@ -586,13 +645,47 @@ export const TenantProfileCreation: React.FC<TenantProfileCreationProps> = ({
               )}
             </div>
 
-            {/* 11. Emergency Contact Number */}
+            {/* 12. Emergency Contact Name */}
+            <div>
+              <label
+                htmlFor="field-emergencyContactName"
+                className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+              >
+                12. Emergency Contact Name <span className="text-rose-500">*</span>
+              </label>
+              <input
+                type="text"
+                id="field-emergencyContactName"
+                name="emergencyContactName"
+                required
+                aria-required="true"
+                aria-invalid={errors.emergencyContactName ? 'true' : undefined}
+                aria-describedby={errors.emergencyContactName ? 'error-emergencyContactName' : undefined}
+                placeholder="e.g. Parent / Guardian name"
+                value={form.emergencyContactName}
+                onChange={(e) => handleChange('emergencyContactName', e.target.value)}
+                onBlur={() => handleBlur('emergencyContactName')}
+                className={`w-full px-3.5 py-2.5 bg-slate-50 border rounded-xl text-sm font-semibold text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none transition ${
+                  errors.emergencyContactName
+                    ? 'border-rose-400 bg-rose-50/40 focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10'
+                    : 'border-slate-300 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10'
+                }`}
+              />
+              {errors.emergencyContactName && (
+                <p id="error-emergencyContactName" role="alert" className="mt-1 text-xs font-semibold text-rose-600 flex items-center gap-1">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  {errors.emergencyContactName}
+                </p>
+              )}
+            </div>
+
+            {/* 13. Emergency Contact Number */}
             <div>
               <label
                 htmlFor="field-emergencyContactNumber"
                 className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
               >
-                11. Emergency Contact Number <span className="text-rose-500">*</span>
+                13. Emergency Contact Number <span className="text-rose-500">*</span>
               </label>
               <input
                 type="tel"

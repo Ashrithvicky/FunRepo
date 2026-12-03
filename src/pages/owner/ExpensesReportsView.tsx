@@ -3,7 +3,8 @@ import { Property, Expense, FinancialSummary } from '../../types';
 import { api } from '../../services/api';
 import { useToast } from '../../components/Toast';
 import { CardSkeleton, StatCardSkeleton, InlineSpinner } from '../../components/LoadingStates';
-import { Plus, Trash2, Calendar, TrendingUp, IndianRupee, AlertCircle } from 'lucide-react';
+import { MonthYearPicker } from '../../components/MonthYearPicker';
+import { Plus, Trash2, TrendingUp, IndianRupee, AlertCircle } from 'lucide-react';
 
 interface ExpensesReportsViewProps {
   property: Property;
@@ -69,30 +70,25 @@ export const ExpensesReportsView: React.FC<ExpensesReportsViewProps> = ({
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="text-lg font-black text-slate-900 tracking-tight">Expenses & Cash Flow</h1>
+            <h1 className="text-lg font-black text-slate-900 tracking-tight">Expenses & Net Profit</h1>
             <p className="text-[11px] text-slate-500 mt-0.5">
-              Operating bills, utilities & net cash flow
+              Operating bills, utilities & net profit
             </p>
           </div>
           <button
             onClick={onOpenAddExpense}
-            className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-sm transition active:scale-95 shrink-0"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-sm transition active:scale-95 shrink-0 whitespace-nowrap"
           >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Add</span>
+            <Plus className="w-4 h-4" />
+            <span>Add Expense</span>
           </button>
         </div>
 
-        <div className="flex items-center gap-2 bg-white px-3 py-2 rounded-xl border border-slate-200 w-full">
-          <Calendar className="w-4 h-4 text-brand-600 shrink-0" />
-          <span className="text-[10px] font-bold text-slate-700 uppercase">Month:</span>
-          <input
-            type="month"
-            className="bg-transparent text-xs font-bold text-slate-800 outline-none cursor-pointer flex-1 min-w-0"
-            value={period}
-            onChange={(e) => setPeriod(e.target.value)}
-          />
-        </div>
+        <MonthYearPicker
+          value={period}
+          onChange={setPeriod}
+          label="Month"
+        />
       </div>
 
       {/* Cash Flow Summary Cards */}
@@ -132,7 +128,7 @@ export const ExpensesReportsView: React.FC<ExpensesReportsViewProps> = ({
 
             <div className="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm">
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                Net Cash Flow
+                Net Profit
               </span>
               <span
                 className={`text-lg font-black mt-1.5 block truncate ${

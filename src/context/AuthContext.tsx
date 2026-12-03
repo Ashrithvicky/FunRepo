@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { User, Property } from '../types';
 import { api } from '../services/api';
 
@@ -23,6 +23,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [properties, setProperties] = useState<Property[]>([]);
   const [activeProperty, setActiveProperty] = useState<Property | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const skipNextProfileFetchRef = useRef(false);
 
   const fetchProfile = async () => {
     try {
@@ -42,35 +43,41 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   useEffect(() => {
-    if (token) {
-      fetchProfile();
-    } else {
+    if (!token) {
       setLoading(false);
+      return;
     }
+    if (skipNextProfileFetchRef.current) {
+      skipNextProfileFetchRef.current = false;
+      setLoading(false);
+      return;
+    }
+    fetchProfile();
   }, [token]);
 
   const signIn = async (email: string, pass: string, expectedRole?: User['role']) => {
-    setLoading(true);
-    try {
-      const { token: newToken, user: newUser } = await api.signIn(email, pass);
-      if (expectedRole && newUser.role !== expectedRole) {
-        const roleName = newUser.role === 'superadmin' ? 'Super Admin' : newUser.role === 'owner' ? 'Owner' : 'Tenant';
-        throw new Error('This account is registered as a ' + roleName + '. Please use the matching sign-in page.');
-      }
-      localStorage.setItem('staydesk_token', newToken);
-      setToken(newToken);
-      setUser(newUser);
+    const { token: newToken, user: newUser } = await api.signIn(email, pass);
+    if (expectedRole && newUser.role !== expectedRole) {
+      const roleName = newUser.role === 'superadmin' ? 'Super Admin' : newUser.role === 'owner' ? 'Owner' : 'Tenant';
+      throw new Error('This account is registered as a ' + roleName + '. Please use the matching sign-in page.');
+    }
 
-      // fetch properties & profile
+    localStorage.setItem('staydesk_token', newToken);
+    try {
       const data = await api.getMe();
-      setProperties(data.properties || []);
-      const defaultProp = data.properties?.[0] || null;
-      setActiveProperty(defaultProp);
+      const nextProperties = data.properties || [];
+      const defaultProp = nextProperties[0] || null;
       if (defaultProp) {
         localStorage.setItem('staydesk_active_prop', String(defaultProp.id));
       }
-    } finally {
-      setLoading(false);
+      skipNextProfileFetchRef.current = true;
+      setProperties(nextProperties);
+      setActiveProperty(defaultProp);
+      setUser(data.user || newUser);
+      setToken(newToken);
+    } catch (err) {
+      localStorage.removeItem('staydesk_token');
+      throw err;
     }
   };
 

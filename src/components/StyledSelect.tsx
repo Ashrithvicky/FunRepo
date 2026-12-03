@@ -86,11 +86,17 @@ export function StyledSelect({
     const estimatedHeight = Math.min(maxHeight, options.filter((option) => !option.disabled).length * 40 + 8);
     const spaceBelow = window.innerHeight - rect.bottom;
     const placeAbove = spaceBelow < estimatedHeight + 12 && rect.top > spaceBelow;
-    const width = Math.min(rect.width, window.innerWidth - 16);
+    const maxWidth = window.innerWidth - 16;
+    const minWidth = Math.min(rect.width, maxWidth);
+    const alignRight = rect.left > window.innerWidth / 2 && rect.width < 220;
     setMenuPosition({
       position: 'fixed',
-      left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)),
-      width,
+      ...(alignRight
+        ? { right: Math.max(8, window.innerWidth - rect.right) }
+        : { left: Math.max(8, Math.min(rect.left, window.innerWidth - minWidth - 8)) }),
+      minWidth,
+      width: 'max-content',
+      maxWidth,
       top: placeAbove ? Math.max(8, rect.top - maxHeight - 6) : rect.bottom + 6,
       maxHeight,
       zIndex: 80,
@@ -192,7 +198,7 @@ export function StyledSelect({
         ref={triggerRef}
         id={selectId}
         type="button"
-        className={`styled-select-trigger relative inline-flex items-center justify-between gap-3 text-left ${className}`}
+        className={`styled-select-trigger relative inline-flex items-center justify-between gap-2 text-left ${className}`}
         role="combobox"
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -246,7 +252,7 @@ export function StyledSelect({
                   focusActiveOption(next);
                 }
               }}
-              className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm font-semibold transition-colors focus:outline-none ${
+              className={`flex w-full items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-semibold transition-colors focus:outline-none ${
                 option.disabled
                   ? 'cursor-not-allowed text-slate-400'
                   : option.value === selectedValue
@@ -254,8 +260,8 @@ export function StyledSelect({
                     : 'text-slate-700 hover:bg-brand-50 hover:text-brand-800 focus:bg-brand-50 focus:text-brand-800'
               }`}
             >
-              <span className="min-w-0 flex-1">{option.label}</span>
-              {option.value === selectedValue && !option.disabled && <Check className="h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />}
+              <span className="min-w-0 flex-1 whitespace-nowrap">{option.label}</span>
+              {option.value === selectedValue && !option.disabled && <Check className="h-3.5 w-3.5 shrink-0 text-brand-600" aria-hidden="true" />}
             </button>
           ))}
         </div>,

@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { Building2, LogOut, ShieldCheck, UserCheck, Home, ChevronDown, User } from 'lucide-react';
+import { Building2, LogOut, ShieldCheck, UserCheck, Home, ChevronDown, User, Menu } from 'lucide-react';
 import { ProfileModal } from './ProfileModal';
 import { BrandLogo } from './BrandLogo';
 
@@ -61,13 +61,24 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleMobileMenu }) => {
   return (
     <>
       <header className="sticky top-0 z-30 min-h-14 pt-[env(safe-area-inset-top)] bg-white border-b border-slate-200 shadow-sm flex items-center justify-between gap-2 px-3">
-        {/* Brand & active property */}
+        {/* Left: Menu button (Admin) + Brand (+ Property for Tenant) */}
         <div className="flex items-center gap-2 min-w-0">
+          {user?.role === 'owner' && onToggleMobileMenu && (
+            <button
+              type="button"
+              onClick={onToggleMobileMenu}
+              aria-label="Open management menu"
+              className="p-1.5 -ml-1 text-slate-700 hover:text-brand-600 hover:bg-slate-100 rounded-xl transition active:scale-95 shrink-0"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+          )}
           <BrandLogo
+            showIcon={user?.role !== 'tenant' && user?.role !== 'owner'}
             iconClassName="w-7 h-7 rounded-lg object-contain shadow-xs shrink-0"
             textClassName="font-extrabold text-slate-900 tracking-tight text-sm block leading-none"
           />
-          {activeProperty && (user?.role === 'owner' || user?.role === 'tenant') && (
+          {activeProperty && user?.role === 'tenant' && (
             <div className="flex items-center gap-1 text-[11px] text-slate-500 font-semibold border-l border-slate-200 pl-2 min-w-0">
               <Home className="w-3 h-3 text-slate-400 shrink-0" />
               <span className="truncate max-w-[110px]">{activeProperty.name}</span>

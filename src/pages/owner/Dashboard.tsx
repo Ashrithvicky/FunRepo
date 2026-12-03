@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Property, FinancialSummary, ReminderTenant, Complaint } from '../../types';
+import { Property, FinancialSummary, ReminderTenant, Complaint, Notice } from '../../types';
 import { api } from '../../services/api';
 import { StatCard } from '../../components/StatCard';
 import { DashboardSkeleton } from '../../components/LoadingStates';
-import { Users, BedDouble, IndianRupee, AlertCircle, Receipt, MessageCircle, UserPlus, Wrench } from 'lucide-react';
+import { Users, BedDouble, IndianRupee, AlertCircle, Receipt, MessageCircle, UserPlus, Wrench, Megaphone } from 'lucide-react';
 
 // Placeholder values for the check-in request dashboard card until request data is available.
 const checkInRequestPreview = {
@@ -15,16 +15,19 @@ interface DashboardProps {
   property: Property;
   onNavigate: (tab: any) => void;
   onOpenAddExpense: () => void;
+  onOpenAddNotice: () => void;
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({
   property,
   onNavigate,
   onOpenAddExpense,
+  onOpenAddNotice,
 }) => {
   const [summary, setSummary] = useState<FinancialSummary | null>(null);
   const [reminders, setReminders] = useState<ReminderTenant[]>([]);
   const [complaints, setComplaints] = useState<Complaint[]>([]);
+  const [notices, setNotices] = useState<Notice[]>([]);
   const [loading, setLoading] = useState(true);
 
   const currentMonth = new Date().toISOString().slice(0, 7);
@@ -35,17 +38,22 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   const loadData = async () => {
     try {
-      const [sumData, remData, complaintData] = await Promise.all([
+      const [sumData, remData, complaintData, noticeData] = await Promise.all([
         api.getSummary(property.id, currentMonth),
         api.getReminders(property.id, currentMonth),
         api.getComplaints(property.id).catch((err) => {
           console.error('Error loading maintenance ticket summary:', err);
           return [];
         }),
+        api.getNotices(property.id).catch((err) => {
+          console.error('Error loading notices summary:', err);
+          return [];
+        }),
       ]);
       setSummary(sumData);
       setReminders(remData.filter((r) => r.balance > 0).slice(0, 5));
       setComplaints(complaintData);
+      setNotices(noticeData);
     } catch (err) {
       console.error('Error loading dashboard data:', err);
     } finally {
@@ -54,6 +62,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   };
 
   useEffect(() => {
+    setLoading(true);
     loadData();
   }, [property.id]);
 
@@ -75,26 +84,26 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Welcome Banner & Quick Action Buttons */}
-      <div className="bg-gradient-to-r from-brand-900 via-brand-800 to-slate-900 rounded-2xl p-4 text-white shadow-xl flex flex-col gap-3.5">
-        <div>
-          <h1 className="text-lg font-extrabold tracking-tight">Property Overview</h1>
-        </div>
+      {/* Compact Banner & Right-Aligned Quick Action Buttons */}
+      <div className="bg-gradient-to-r from-brand-900 via-brand-800 to-slate-900 rounded-2xl px-3.5 py-3 text-white shadow-xl flex items-center justify-between gap-2">
+        <h1 className="text-sm font-extrabold tracking-tight leading-tight min-w-0">
+          Property Overview
+        </h1>
 
         {/* Quick Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             onClick={() => onNavigate('tenants')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-brand-600 text-white font-bold text-[11px] hover:bg-brand-700 shadow-sm transition active:scale-95"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-brand-600 text-white font-bold text-[10px] hover:bg-brand-700 shadow-sm transition active:scale-95 whitespace-nowrap"
           >
-            <UserPlus className="w-3.5 h-3.5" />
+            <UserPlus className="w-3 h-3 shrink-0" />
             <span>Check-in Requests</span>
           </button>
           <button
             onClick={onOpenAddExpense}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 text-slate-200 hover:text-white font-bold text-[11px] hover:bg-slate-700 border border-slate-700 shadow-sm transition active:scale-95"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-200 hover:text-white font-bold text-[10px] hover:bg-slate-700 border border-slate-700 shadow-sm transition active:scale-95 whitespace-nowrap"
           >
-            <Receipt className="w-3.5 h-3.5" />
+            <Receipt className="w-3 h-3 shrink-0" />
             <span>Add Expense</span>
           </button>
         </div>
@@ -104,7 +113,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       <div className="grid grid-cols-2 gap-2.5">
         <div className="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm flex flex-col justify-between">
           <div>
-            <div className="flex items-start justify-between gap-1.5">
+            <div className="flex items-center justify-between gap-1.5">
               <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider leading-tight">
                 Occupancy Rate
               </span>
@@ -124,7 +133,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('rooms')}
-            className="mt-2 inline-flex h-7 w-full items-center justify-center rounded-lg border border-brand-200 bg-brand-50 text-[10px] font-bold text-brand-700 transition hover:bg-brand-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+            className="mt-2 inline-flex h-7 w-full items-center justify-center rounded-lg bg-brand-600 hover:bg-brand-700 text-[10px] font-bold text-white transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
           >
             View rooms
           </button>
@@ -136,6 +145,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
           subtitle={`For ${currentMonthLabel}`}
           icon={IndianRupee}
           accentColor="emerald"
+          actionLabel="View payments"
+          onAction={() => onNavigate('rent')}
         />
 
         <StatCard
@@ -144,11 +155,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
           subtitle={`${reminders.length} tenant(s) with dues`}
           icon={AlertCircle}
           accentColor={summary?.outstandingRent ? 'amber' : 'emerald'}
+          actionLabel="Send reminders"
+          onAction={() => onNavigate('reminders')}
         />
 
         <div className="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm flex flex-col justify-between">
           <div>
-            <div className="flex items-start justify-between gap-1.5">
+            <div className="flex items-center justify-between gap-1.5">
               <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider leading-tight">
                 Maintenance Tickets
               </span>
@@ -156,29 +169,31 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 <Wrench className="w-3.5 h-3.5" />
               </div>
             </div>
-            <div className="mt-2 flex items-center gap-2">
-              <div className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl border border-brand-100 bg-brand-50">
+            <div className="mt-2 grid grid-cols-3 gap-1.5">
+              <div className="flex h-14 flex-col items-center justify-center rounded-xl border border-brand-100 bg-brand-50 px-1 text-center">
                 <span className="text-lg font-black leading-none text-brand-700">{openTickets}</span>
-                <span className="mt-0.5 text-[8px] font-extrabold uppercase tracking-wide text-brand-700">
+                <span className="mt-1 text-[8px] font-extrabold uppercase tracking-wide leading-[1.1] text-brand-700">
                   Open
                 </span>
               </div>
-              <div className="min-w-0 flex flex-1 flex-col justify-center">
-                <div className="flex flex-col items-start gap-1">
-                  <span className="whitespace-nowrap rounded-md border border-amber-100 bg-amber-50 px-1.5 py-0.5 text-[9px] font-bold text-amber-700">
-                    {pendingTickets} Pending
-                  </span>
-                  <span className="whitespace-nowrap rounded-md border border-blue-100 bg-blue-50 px-1.5 py-0.5 text-[9px] font-bold text-blue-700">
-                    {inProgressTickets} In progress
-                  </span>
-                </div>
+              <div className="flex h-14 flex-col items-center justify-center rounded-xl border border-amber-100 bg-amber-50 px-1 text-center">
+                <span className="text-lg font-black leading-none text-amber-700">{pendingTickets}</span>
+                <span className="mt-1 text-[8px] font-extrabold uppercase tracking-wide leading-[1.1] text-amber-700">
+                  Pending
+                </span>
+              </div>
+              <div className="flex h-14 flex-col items-center justify-center rounded-xl border border-blue-100 bg-blue-50 px-1 text-center">
+                <span className="text-lg font-black leading-none text-blue-700">{inProgressTickets}</span>
+                <span className="mt-1 text-[8px] font-extrabold uppercase tracking-wide leading-[1.1] text-blue-700">
+                  In Progress
+                </span>
               </div>
             </div>
           </div>
           <button
             type="button"
             onClick={() => onNavigate('complaints')}
-            className="mt-2 inline-flex h-7 w-full items-center justify-center rounded-lg border border-brand-200 bg-brand-50 text-[10px] font-bold text-brand-700 transition hover:bg-brand-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+            className="mt-2 inline-flex h-7 w-full items-center justify-center rounded-lg bg-brand-600 hover:bg-brand-700 text-[10px] font-bold text-white transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
           >
             View tickets
           </button>
@@ -198,7 +213,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </div>
             <button
               onClick={() => onNavigate('rent')}
-              className="inline-flex items-center justify-center rounded-lg border border-brand-200 bg-brand-50 px-2.5 py-1.5 text-[11px] font-bold text-brand-700 transition-colors hover:bg-brand-100 shrink-0"
+              className="inline-flex items-center justify-center rounded-lg bg-brand-600 hover:bg-brand-700 px-3 py-1.5 text-[11px] font-bold text-white transition active:scale-95 shrink-0"
             >
               View All
             </button>
@@ -257,41 +272,69 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
         </div>
 
-        {/* Tenant check-in request preview */}
-        <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="text-sm font-extrabold text-slate-900">Tenant Check-in Requests</h2>
-            </div>
-
-            <div className="mt-3 rounded-xl border border-brand-100 bg-brand-50/60 p-3.5">
-              <div className="flex items-center gap-3">
-                <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl border border-brand-100 bg-white">
-                  <span className="text-xl font-black leading-none text-brand-700">
-                    {checkInRequestPreview.awaitingReview}
-                  </span>
-                  <span className="mt-0.5 text-[8px] font-extrabold uppercase tracking-wide text-brand-700">
-                    Pending
-                  </span>
-                </div>
-                <div>
-                  <p className="text-xs font-bold text-slate-800">Awaiting review</p>
-                  <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500">
-                    Tenant check-in requests need your attention.
-                  </p>
+        {/* Compact 2-Card Row: Check-in Requests & Publish Notices */}
+        <div className="grid grid-cols-2 gap-2.5">
+          {/* Tenant Check-in Requests Card */}
+          <div className="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between gap-1.5">
+                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider leading-tight">
+                  Check-in Requests
+                </span>
+                <div className="p-1.5 rounded-lg border bg-brand-50 text-brand-600 border-brand-200 shrink-0">
+                  <UserPlus className="w-3.5 h-3.5" />
                 </div>
               </div>
+
+              <div className="mt-2 px-2 py-2 rounded-xl bg-brand-50/60 border border-brand-100 text-center">
+                <span className="text-xl font-black text-brand-700 leading-none block">
+                  {checkInRequestPreview.awaitingReview}
+                </span>
+                <span className="text-[9px] font-bold text-brand-900 mt-1 block leading-tight">
+                  Pending Review
+                </span>
+              </div>
             </div>
+
+            <button
+              type="button"
+              onClick={() => onNavigate('tenants')}
+              className="mt-2 inline-flex h-7 w-full items-center justify-center gap-1 rounded-lg bg-brand-600 hover:bg-brand-700 text-[10px] font-bold text-white transition active:scale-95"
+            >
+              View requests
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => onNavigate('tenants')}
-            className="mt-3 inline-flex h-[36px] w-full items-center justify-center gap-1.5 rounded-xl border border-brand-200 bg-brand-50 px-3 text-xs font-bold text-brand-700 transition hover:bg-brand-100"
-          >
-            <UserPlus className="h-3.5 w-3.5" />
-            View requests
-          </button>
+          {/* Publish Notices Quick Access Card */}
+          <div className="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between gap-1.5">
+                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider leading-tight">
+                  Publish Notice
+                </span>
+                <div className="p-1.5 rounded-lg border bg-brand-50 text-brand-600 border-brand-200 shrink-0">
+                  <Megaphone className="w-3.5 h-3.5" />
+                </div>
+              </div>
+
+              <div className="mt-2 px-2 py-2 rounded-xl bg-slate-50 border border-slate-200/80 text-center">
+                <span className="text-xs font-extrabold text-slate-900 truncate block leading-tight">
+                  {property.name}
+                </span>
+                <span className="text-[9px] font-semibold text-slate-500 mt-1 block leading-tight">
+                  {notices.length} active notice{notices.length === 1 ? '' : 's'}
+                </span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={onOpenAddNotice}
+              className="mt-2 inline-flex h-7 w-full items-center justify-center gap-1 rounded-lg bg-brand-600 hover:bg-brand-700 text-[10px] font-bold text-white transition active:scale-95"
+            >
+              Post announcement
+            </button>
+          </div>
         </div>
       </div>
 
@@ -306,7 +349,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
           <button
             onClick={() => onNavigate('reminders')}
-            className="inline-flex items-center justify-center rounded-lg border border-brand-200 bg-brand-50 px-2.5 py-1.5 text-[11px] font-bold text-brand-700 transition-colors hover:bg-brand-100 shrink-0"
+            className="inline-flex items-center justify-center rounded-lg bg-brand-600 hover:bg-brand-700 px-3 py-1.5 text-[11px] font-bold text-white transition active:scale-95 shrink-0"
           >
             Reminders Hub
           </button>

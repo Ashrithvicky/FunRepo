@@ -3,7 +3,7 @@ import { Property, Tenant } from '../../types';
 import { api } from '../../services/api';
 import { useToast } from '../../components/Toast';
 import { CardSkeleton, InlineSpinner } from '../../components/LoadingStates';
-import { Search, Plus, Edit2, LogOut, RotateCcw, ShieldCheck, ShieldAlert } from 'lucide-react';
+import { Search, Plus, Edit2, LogOut, RotateCcw } from 'lucide-react';
 
 interface TenantsViewProps {
   property: Property;
@@ -33,6 +33,10 @@ export const TenantsView: React.FC<TenantsViewProps> = ({
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    setLoading(true);
+  }, [property.id, statusFilter]);
 
   useEffect(() => {
     loadTenants();
@@ -94,10 +98,10 @@ export const TenantsView: React.FC<TenantsViewProps> = ({
         </div>
         <button
           onClick={onOpenAddTenant}
-          className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-sm transition active:scale-95 shrink-0"
+          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-sm transition active:scale-95 shrink-0 whitespace-nowrap"
         >
-          <Plus className="w-3.5 h-3.5" />
-          <span>Check-In</span>
+          <Plus className="w-4 h-4" />
+          <span>Check-In Tenant</span>
         </button>
       </div>
 
@@ -211,19 +215,7 @@ export const TenantsView: React.FC<TenantsViewProps> = ({
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between pt-1">
-                    <div>
-                      {t.share_contact ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-                          <ShieldCheck className="w-3 h-3" /> Contact Shared
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
-                          <ShieldAlert className="w-3 h-3" /> Private Contact
-                        </span>
-                      )}
-                    </div>
-
+                  <div className="flex items-center justify-end pt-1">
                     <div className="flex items-center gap-1.5 shrink-0">
                       <button
                         onClick={() => onEditTenant(t)}

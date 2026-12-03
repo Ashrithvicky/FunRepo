@@ -27,6 +27,7 @@ export const NoticesView: React.FC<NoticesViewProps> = ({ property, onOpenAddNot
   };
 
   useEffect(() => {
+    setLoading(true);
     loadNotices();
   }, [property.id]);
 
@@ -41,10 +42,10 @@ export const NoticesView: React.FC<NoticesViewProps> = ({ property, onOpenAddNot
         </div>
         <button
           onClick={onOpenAddNotice}
-          className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm transition active:scale-95 shrink-0"
+          className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm transition active:scale-95 shrink-0 whitespace-nowrap"
         >
           <Plus className="w-3.5 h-3.5" />
-          <span>Post</span>
+          <span>Post Announcement</span>
         </button>
       </div>
 
@@ -56,7 +57,7 @@ export const NoticesView: React.FC<NoticesViewProps> = ({ property, onOpenAddNot
         </div>
       ) : notices.length === 0 ? (
         <div className="py-10 text-center bg-white rounded-2xl border border-slate-200 text-slate-400 font-medium text-xs">
-          No notices posted yet. Tap Post to publish one.
+          No notices posted yet. Tap Post Announcement to publish one.
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3.5">

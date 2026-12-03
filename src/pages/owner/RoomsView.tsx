@@ -32,6 +32,7 @@ export const RoomsView: React.FC<RoomsViewProps> = ({ property, onOpenAddRoom, o
   };
 
   useEffect(() => {
+    setLoading(true);
     loadRooms();
   }, [property.id]);
 
@@ -98,7 +99,7 @@ export const RoomsView: React.FC<RoomsViewProps> = ({ property, onOpenAddRoom, o
           value={filterVacancy}
           onValueChange={(filter) => setFilterVacancy(filter as any)}
         >
-          <option value="all">All Rooms ({rooms.length})</option>
+          <option value="all">All Rooms</option>
           <option value="vacant">Has Vacancy</option>
           <option value="full">Full Occupancy</option>
         </StyledSelect>
@@ -203,10 +204,10 @@ export const RoomsView: React.FC<RoomsViewProps> = ({ property, onOpenAddRoom, o
                   {room.vacant > 0 && (
                     <button
                       onClick={() => onAssignBed(room.id)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 hover:bg-brand-100 font-bold text-xs transition"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-brand-50 text-brand-700 hover:bg-brand-100 border border-brand-200/70 font-bold text-xs transition active:scale-95"
                     >
-                      <UserPlus className="w-3 h-3" />
-                      <span>Assign</span>
+                      <UserPlus className="w-3.5 h-3.5" />
+                      <span>Assign Bed</span>
                     </button>
                   )}
                   <button

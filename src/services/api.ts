@@ -154,15 +154,6 @@ export const api = {
     return handleResponse(res);
   },
 
-  async recordPayment(propertyId: number, data: { tenantId: number; period: string; amount: number; date: string; method: string; ref?: string }): Promise<{ id: number; receiptNo: string }> {
-    const res = await fetch(`${API_BASE}/properties/${propertyId}/payments`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
-      body: JSON.stringify(data),
-    });
-    return handleResponse(res);
-  },
-
   async getReceipt(paymentId: number): Promise<Payment> {
     const res = await fetch(`${API_BASE}/payments/${paymentId}/receipt`, {
       headers: getAuthHeader(),
@@ -259,7 +250,7 @@ export const api = {
     return handleResponse(res);
   },
 
-  async getTenantRoommates(): Promise<{ id: number; name: string; bedNumber: string; shareContact: boolean; phone: string | null }[]> {
+  async getTenantRoommates(): Promise<{ id: number; name: string; bedNumber: string; phone: string | null }[]> {
     const res = await fetch(`${API_BASE}/tenant/roommates`, {
       headers: getAuthHeader(),
     });
