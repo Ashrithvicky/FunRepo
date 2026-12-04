@@ -233,8 +233,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
               <p className="text-[10px] font-semibold text-slate-500">
                 {user?.role === 'tenant'
                   ? 'Tenant Account'
-                  : user?.role === 'owner'
-                  ? 'PG Owner Account'
+                  : user?.role === 'admin'
+                  ? 'PG Admin Account'
                   : 'Super Admin Account'}
               </p>
             </div>

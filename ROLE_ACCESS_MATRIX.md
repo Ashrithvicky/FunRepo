@@ -1,6 +1,6 @@
 # StayDesk role access matrix
 
-| Capability | User / Tenant | Admin / PG owner | Super Admin |
+| Capability | User / Tenant | Admin / PG manager | Super Admin |
 |---|---|---|---|
 | View own profile and stay | Yes | Only if separately a tenant | Only for audited support need |
 | View roommate names | Same room only | For assigned PGs | Restricted support access |

@@ -212,7 +212,7 @@ export const TenantPortal: React.FC = () => {
     }
     setSubmittingProof(true);
     setTimeout(() => {
-      showToast('Payment submitted for owner verification. Receipt will be generated upon approval.');
+      showToast('Payment submitted for admin verification. Receipt will be generated upon approval.');
       setShowUpiModal(false);
       setUpiRef('');
       setSubmittingProof(false);
@@ -878,9 +878,17 @@ export const TenantPortal: React.FC = () => {
             <div className="p-6 bg-slate-50 rounded-2xl border border-slate-200 flex flex-col items-center">
               <div className="w-36 h-36 bg-white border-2 border-slate-900 p-2 flex items-center justify-center rounded-xl shadow-inner font-mono text-[9px] text-slate-400">
                 [ UPI QR CODE SIMULATION ]<br />
-                staydesk@upi
+                {stay.property_upi_id || 'staydesk@upi'}
               </div>
-              <span className="text-xs font-bold text-slate-800 mt-3">UPI ID: staydesk@okaxis</span>
+              <span className="text-xs font-bold text-slate-800 mt-3">
+                UPI ID: {stay.property_upi_id || 'staydesk@okaxis'}
+              </span>
+              {stay.property_bank_account_number && (
+                <span className="text-[10px] font-semibold text-slate-500 mt-1">
+                  Bank: {stay.property_bank_account_name || stay.property_name} · A/C {stay.property_bank_account_number}
+                  {stay.property_bank_ifsc ? ` · ${stay.property_bank_ifsc}` : ''}
+                </span>
+              )}
               <span className="text-base font-black text-brand-600 mt-1">
                 {formatCurrency(stay.currentMonthDue || stay.rent || 8000)}
               </span>

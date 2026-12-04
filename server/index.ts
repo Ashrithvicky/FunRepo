@@ -6,10 +6,14 @@ import { db, initDb, logAudit } from './db.ts';
 import {
   authenticateToken,
   comparePassword,
+  DEFAULT_ADMIN_PERMISSIONS,
   generateToken,
+  hasAdminPermission,
   hashPassword,
+  parseAdminPermissions,
   requireRole,
   verifyPropertyAccess,
+  type AdminPermissions,
   type AuthRequest,
 } from './auth.ts';
 import { seedData } from './seed.ts';
@@ -47,6 +51,18 @@ const handleSignIn = (req: Request, res: Response) => {
     return;
   }
 
+  if (user.is_active === 0) {
+    res.status(403).json({ error: 'Your account has been suspended. Please contact your Super Admin.' });
+    return;
+  }
+
+  const permissions: AdminPermissions | undefined =
+    user.role === 'superadmin'
+      ? { ...DEFAULT_ADMIN_PERMISSIONS }
+      : user.role === 'admin'
+      ? parseAdminPermissions(user.permissions)
+      : undefined;
+
   // Find tenant ID if tenant
   let tenantId: number | undefined;
   let propertyIds: number[] = [];
@@ -57,8 +73,11 @@ const handleSignIn = (req: Request, res: Response) => {
       tenantId = tenantRow.id;
       propertyIds = [tenantRow.property_id];
     }
-  } else if (user.role === 'owner') {
-    const props = db.prepare('SELECT id FROM properties WHERE owner_id = ?').all(user.id) as any[];
+  } else if (user.role === 'admin') {
+    const props = db.prepare('SELECT id FROM properties WHERE admin_id = ?').all(user.id) as any[];
+    propertyIds = props.map((p) => p.id);
+  } else if (user.role === 'superadmin') {
+    const props = db.prepare('SELECT id FROM properties ORDER BY id ASC').all() as any[];
     propertyIds = props.map((p) => p.id);
   }
 
@@ -69,6 +88,8 @@ const handleSignIn = (req: Request, res: Response) => {
     role: user.role,
     tenantId,
     propertyIds,
+    tokenVersion: user.token_version ?? 1,
+    permissions,
   });
 
   logAudit(user.id, 'USER_SIGN_IN', `Role: ${user.role}`, req.ip);
@@ -83,18 +104,81 @@ const handleSignIn = (req: Request, res: Response) => {
       phone: user.phone,
       tenantId,
       propertyIds,
+      is_active: user.is_active !== 0,
+      permissions,
     },
   });
 };
 
 app.post('/api/auth/sign-in', handleSignIn);
 
+app.post('/api/auth/admin-signup', (req: Request, res: Response) => {
+  const { name, email, phone, password, requestedPropertyId } = req.body;
+  if (!name || !email || !phone || !password) {
+    res.status(400).json({ error: 'Name, email, contact number, and password are required' });
+    return;
+  }
+
+  const trimmedEmail = String(email).trim().toLowerCase();
+  const existingUser = db.prepare('SELECT id FROM users WHERE LOWER(email) = ?').get(trimmedEmail);
+  if (existingUser) {
+    res.status(409).json({ error: 'An account with this email already exists' });
+    return;
+  }
+
+  const existingRequest = db
+    .prepare('SELECT id, status FROM admin_signup_requests WHERE LOWER(email) = ?')
+    .get(trimmedEmail) as { id: number; status: string } | undefined;
+
+  if (existingRequest && existingRequest.status === 'pending') {
+    res.status(409).json({ error: 'An admin access request for this email is already pending Super Admin approval' });
+    return;
+  }
+
+  const passwordHash = hashPassword(String(password));
+  const now = new Date().toISOString();
+
+  if (existingRequest) {
+    db.prepare(`
+      UPDATE admin_signup_requests
+      SET name = ?, phone = ?, password_hash = ?, requested_property_id = ?, status = 'pending', reviewer_note = NULL, assigned_property_id = NULL, created_at = ?, reviewed_at = NULL
+      WHERE id = ?
+    `).run(String(name).trim(), String(phone).trim(), passwordHash, requestedPropertyId ? String(requestedPropertyId).trim() : null, now, existingRequest.id);
+    logAudit(null, 'ADMIN_SIGNUP_REQUEST', `Re-submitted admin request: ${trimmedEmail}`, req.ip);
+    res.status(201).json({ id: existingRequest.id, message: 'Admin access request submitted for Super Admin approval' });
+    return;
+  }
+
+  const result = db.prepare(`
+    INSERT INTO admin_signup_requests (name, email, phone, password_hash, requested_property_id, status, created_at)
+    VALUES (?, ?, ?, ?, ?, 'pending', ?)
+  `).run(String(name).trim(), trimmedEmail, String(phone).trim(), passwordHash, requestedPropertyId ? String(requestedPropertyId).trim() : null, now);
+
+  logAudit(null, 'ADMIN_SIGNUP_REQUEST', `Admin request: ${trimmedEmail}`, req.ip);
+  res.status(201).json({ id: Number(result.lastInsertRowid), message: 'Admin access request submitted for Super Admin approval' });
+});
+
 app.get('/api/auth/me', authenticateToken, (req: AuthRequest, res: Response) => {
-  const user = db.prepare('SELECT id, name, email, role, phone FROM users WHERE id = ?').get(req.user!.id) as any;
-  if (!user) {
+  const rawUser = db.prepare('SELECT id, name, email, role, phone, is_active, permissions FROM users WHERE id = ?').get(req.user!.id) as any;
+  if (!rawUser) {
     res.status(404).json({ error: 'User not found' });
     return;
   }
+
+  const user = {
+    id: rawUser.id,
+    name: rawUser.name,
+    email: rawUser.email,
+    role: rawUser.role,
+    phone: rawUser.phone,
+    is_active: rawUser.is_active !== 0,
+    permissions:
+      rawUser.role === 'superadmin'
+        ? { ...DEFAULT_ADMIN_PERMISSIONS }
+        : rawUser.role === 'admin'
+        ? parseAdminPermissions(rawUser.permissions)
+        : undefined,
+  };
 
   let tenantDetails: any = null;
   let properties: any[] = [];
@@ -108,8 +192,8 @@ app.get('/api/auth/me', authenticateToken, (req: AuthRequest, res: Response) => 
       JOIN properties p ON t.property_id = p.id
       WHERE t.user_id = ?
     `).get(user.id);
-  } else if (user.role === 'owner') {
-    properties = db.prepare('SELECT * FROM properties WHERE owner_id = ? ORDER BY id ASC').all(user.id);
+  } else if (user.role === 'admin') {
+    properties = db.prepare('SELECT * FROM properties WHERE admin_id = ? ORDER BY id ASC').all(user.id);
   } else if (user.role === 'superadmin') {
     properties = db.prepare('SELECT * FROM properties ORDER BY id ASC').all();
   }
@@ -121,6 +205,15 @@ app.get('/api/auth/me', authenticateToken, (req: AuthRequest, res: Response) => 
   });
 });
 
+function assignPropertyToAdminOneToOne(propertyId: number | null, adminId: number | null) {
+  if (adminId !== null) {
+    db.prepare('UPDATE properties SET admin_id = NULL WHERE admin_id = ?').run(adminId);
+  }
+  if (propertyId !== null) {
+    db.prepare('UPDATE properties SET admin_id = ? WHERE id = ?').run(adminId, propertyId);
+  }
+}
+
 // -------------------------------------------------------------
 // Properties Endpoints
 // -------------------------------------------------------------
@@ -128,24 +221,23 @@ app.get('/api/properties', authenticateToken, (req: AuthRequest, res: Response) 
   let list: any[];
   if (req.user!.role === 'superadmin') {
     list = db.prepare(`
-      SELECT p.*, u.name as owner_name, u.email as owner_email,
+      SELECT p.*, u.name as admin_name, u.email as admin_email, u.is_active as admin_active,
         (SELECT COUNT(*) FROM rooms r WHERE r.property_id = p.id) as room_count,
         (SELECT COUNT(*) FROM tenants t WHERE t.property_id = p.id AND t.status = 'active') as active_tenants
       FROM properties p
-      JOIN users u ON p.owner_id = u.id
-      ORDER BY p.id ASC
+      LEFT JOIN users u ON p.admin_id = u.id
+      ORDER BY CASE WHEN p.status = 'active' THEN 0 ELSE 1 END, p.id ASC
     `).all();
-  } else if (req.user!.role === 'owner') {
+  } else if (req.user!.role === 'admin') {
     list = db.prepare(`
       SELECT p.*,
         (SELECT COUNT(*) FROM rooms r WHERE r.property_id = p.id) as room_count,
         (SELECT COUNT(*) FROM tenants t WHERE t.property_id = p.id AND t.status = 'active') as active_tenants
       FROM properties p
-      WHERE p.owner_id = ?
+      WHERE p.admin_id = ?
       ORDER BY p.id ASC
     `).all(req.user!.id);
   } else {
-    // Tenant
     const tenantRow = db.prepare('SELECT property_id FROM tenants WHERE user_id = ?').get(req.user!.id) as any;
     if (!tenantRow) {
       res.json([]);
@@ -157,26 +249,151 @@ app.get('/api/properties', authenticateToken, (req: AuthRequest, res: Response) 
   res.json(list);
 });
 
-app.post('/api/properties', authenticateToken, requireRole('superadmin', 'owner'), (req: AuthRequest, res: Response) => {
-  const { name, address, city, ownerId } = req.body;
-  if (!name) {
+app.post('/api/properties', authenticateToken, requireRole('superadmin'), (req: AuthRequest, res: Response) => {
+  const {
+    name,
+    address,
+    city,
+    phone,
+    email,
+    upi_id,
+    bank_account_name,
+    bank_account_number,
+    bank_ifsc,
+    adminId,
+  } = req.body;
+  if (!name || !String(name).trim()) {
     res.status(400).json({ error: 'Property name is required' });
     return;
   }
 
-  const assignedOwnerId = req.user!.role === 'superadmin' ? (ownerId || req.user!.id) : req.user!.id;
+  const parsedAdminId = adminId ? Number(adminId) : null;
+  if (parsedAdminId !== null) {
+    const targetAdmin = db.prepare("SELECT id FROM users WHERE id = ? AND role = 'admin'").get(parsedAdminId);
+    if (!targetAdmin) {
+      res.status(400).json({ error: 'Selected Admin account does not exist' });
+      return;
+    }
+  }
 
   try {
+    if (parsedAdminId !== null) {
+      db.prepare('UPDATE properties SET admin_id = NULL WHERE admin_id = ?').run(parsedAdminId);
+    }
     const stmt = db.prepare(`
-      INSERT INTO properties (name, address, city, owner_id, created_at)
-      VALUES (?, ?, ?, ?, ?)
+      INSERT INTO properties (
+        name, address, city, phone, email, upi_id,
+        bank_account_name, bank_account_number, bank_ifsc,
+        status, admin_id, created_at
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?)
     `);
-    const result = stmt.run(name.trim(), address || '', city || '', assignedOwnerId, new Date().toISOString());
+    const result = stmt.run(
+      String(name).trim(),
+      address ? String(address).trim() : '',
+      city ? String(city).trim() : '',
+      phone ? String(phone).trim() : '',
+      email ? String(email).trim() : '',
+      upi_id ? String(upi_id).trim() : '',
+      bank_account_name ? String(bank_account_name).trim() : '',
+      bank_account_number ? String(bank_account_number).trim() : '',
+      bank_ifsc ? String(bank_ifsc).trim().toUpperCase() : '',
+      parsedAdminId,
+      new Date().toISOString()
+    );
     logAudit(req.user!.id, 'CREATE_PROPERTY', `Property: ${name}`, req.ip);
     res.status(201).json({ id: Number(result.lastInsertRowid), message: 'Property created successfully' });
   } catch (err: any) {
     res.status(400).json({ error: err.message });
   }
+});
+
+app.put('/api/properties/:id', authenticateToken, requireRole('superadmin'), (req: AuthRequest, res: Response) => {
+  const propertyId = Number(req.params.id);
+  const existing = db.prepare('SELECT id FROM properties WHERE id = ?').get(propertyId);
+  if (!existing) {
+    res.status(404).json({ error: 'Property not found' });
+    return;
+  }
+
+  const {
+    name,
+    address,
+    city,
+    phone,
+    email,
+    upi_id,
+    bank_account_name,
+    bank_account_number,
+    bank_ifsc,
+    adminId,
+  } = req.body;
+
+  if (!name || !String(name).trim()) {
+    res.status(400).json({ error: 'Property name is required' });
+    return;
+  }
+
+  const hasAdminField = Object.prototype.hasOwnProperty.call(req.body, 'adminId');
+  const parsedAdminId = adminId ? Number(adminId) : null;
+  if (hasAdminField && parsedAdminId !== null) {
+    const targetAdmin = db.prepare("SELECT id FROM users WHERE id = ? AND role = 'admin'").get(parsedAdminId);
+    if (!targetAdmin) {
+      res.status(400).json({ error: 'Selected Admin account does not exist' });
+      return;
+    }
+  }
+
+  db.prepare(`
+    UPDATE properties
+    SET name = ?, address = ?, city = ?, phone = ?, email = ?, upi_id = ?,
+        bank_account_name = ?, bank_account_number = ?, bank_ifsc = ?
+    WHERE id = ?
+  `).run(
+    String(name).trim(),
+    address ? String(address).trim() : '',
+    city ? String(city).trim() : '',
+    phone ? String(phone).trim() : '',
+    email ? String(email).trim() : '',
+    upi_id ? String(upi_id).trim() : '',
+    bank_account_name ? String(bank_account_name).trim() : '',
+    bank_account_number ? String(bank_account_number).trim() : '',
+    bank_ifsc ? String(bank_ifsc).trim().toUpperCase() : '',
+    propertyId
+  );
+
+  if (hasAdminField) {
+    assignPropertyToAdminOneToOne(propertyId, parsedAdminId);
+  }
+
+  logAudit(req.user!.id, 'UPDATE_PROPERTY', `Updated property ID ${propertyId}`, req.ip);
+  res.json({ message: 'Property updated successfully' });
+});
+
+app.post('/api/properties/:id/archive', authenticateToken, requireRole('superadmin'), (req: AuthRequest, res: Response) => {
+  const propertyId = Number(req.params.id);
+  const existing = db.prepare('SELECT id, name FROM properties WHERE id = ?').get(propertyId) as any;
+  if (!existing) {
+    res.status(404).json({ error: 'Property not found' });
+    return;
+  }
+
+  db.prepare("UPDATE properties SET status = 'archived' WHERE id = ?").run(propertyId);
+  logAudit(req.user!.id, 'ARCHIVE_PROPERTY', `Archived ${existing.name}`, req.ip);
+  res.json({ message: `${existing.name} archived successfully` });
+});
+
+app.post('/api/properties/:id/restore', authenticateToken, requireRole('superadmin'), (req: AuthRequest, res: Response) => {
+  const propertyId = Number(req.params.id);
+  const existing = db.prepare('SELECT id, name FROM properties WHERE id = ?').get(propertyId) as any;
+  if (!existing) {
+    res.status(404).json({ error: 'Property not found' });
+    return;
+  }
+
+  db.prepare("UPDATE properties SET status = 'active' WHERE id = ?").run(propertyId);
+  logAudit(req.user!.id, 'RESTORE_PROPERTY', `Restored ${existing.name}`, req.ip);
+  res.json({ message: `${existing.name} restored successfully` });
 });
 
 // -------------------------------------------------------------
@@ -218,10 +435,10 @@ app.get('/api/properties/:propertyId/rooms', authenticateToken, (req: AuthReques
   res.json(enrichedRooms);
 });
 
-app.post('/api/properties/:propertyId/rooms', authenticateToken, requireRole('superadmin', 'owner'), (req: AuthRequest, res: Response) => {
+app.post('/api/properties/:propertyId/rooms', authenticateToken, requireRole('superadmin', 'admin'), (req: AuthRequest, res: Response) => {
   const propertyId = Number(req.params.propertyId);
-  if (!verifyPropertyAccess(req, propertyId)) {
-    res.status(403).json({ error: 'Access denied to this property' });
+  if (!verifyPropertyAccess(req, propertyId, { write: true })) {
+    res.status(403).json({ error: 'Access denied or property is archived' });
     return;
   }
 
@@ -263,7 +480,12 @@ app.post('/api/properties/:propertyId/rooms', authenticateToken, requireRole('su
   }
 });
 
-app.delete('/api/rooms/:id', authenticateToken, requireRole('superadmin', 'owner'), (req: AuthRequest, res: Response) => {
+app.delete('/api/rooms/:id', authenticateToken, requireRole('superadmin', 'admin'), (req: AuthRequest, res: Response) => {
+  if (!hasAdminPermission(req.user, 'canDeleteRecords')) {
+    res.status(403).json({ error: 'Permission denied: deleting rooms is disabled by your Super Admin' });
+    return;
+  }
+
   const roomId = Number(req.params.id);
   const room = db.prepare('SELECT property_id, room_number FROM rooms WHERE id = ?').get(roomId) as any;
   if (!room) {
@@ -271,8 +493,8 @@ app.delete('/api/rooms/:id', authenticateToken, requireRole('superadmin', 'owner
     return;
   }
 
-  if (!verifyPropertyAccess(req, room.property_id)) {
-    res.status(403).json({ error: 'Access denied' });
+  if (!verifyPropertyAccess(req, room.property_id, { write: true })) {
+    res.status(403).json({ error: 'Access denied or property is archived' });
     return;
   }
 
@@ -334,10 +556,10 @@ app.get('/api/properties/:propertyId/tenants', authenticateToken, (req: AuthRequ
   res.json(tenants);
 });
 
-app.post('/api/properties/:propertyId/tenants', authenticateToken, requireRole('superadmin', 'owner'), (req: AuthRequest, res: Response) => {
+app.post('/api/properties/:propertyId/tenants', authenticateToken, requireRole('superadmin', 'admin'), (req: AuthRequest, res: Response) => {
   const propertyId = Number(req.params.propertyId);
-  if (!verifyPropertyAccess(req, propertyId)) {
-    res.status(403).json({ error: 'Access denied' });
+  if (!verifyPropertyAccess(req, propertyId, { write: true })) {
+    res.status(403).json({ error: 'Access denied or property is archived' });
     return;
   }
 
@@ -360,6 +582,16 @@ app.post('/api/properties/:propertyId/tenants', authenticateToken, requireRole('
 
   if (!name || !phone || !roomId || !bedId || !rent || !joinedDate) {
     res.status(400).json({ error: 'Name, phone, room, bed, rent and joined date are required' });
+    return;
+  }
+
+  const targetRoom = db.prepare('SELECT id, rent_per_bed FROM rooms WHERE id = ? AND property_id = ?').get(roomId, propertyId) as any;
+  if (!targetRoom) {
+    res.status(404).json({ error: 'Selected room not found in this property' });
+    return;
+  }
+  if (!hasAdminPermission(req.user, 'canEditRentDeposit') && Number(rent) !== Number(targetRoom.rent_per_bed)) {
+    res.status(403).json({ error: 'Permission denied: overriding room rent is restricted by Super Admin' });
     return;
   }
 
@@ -425,7 +657,7 @@ app.post('/api/properties/:propertyId/tenants', authenticateToken, requireRole('
   }
 });
 
-app.put('/api/tenants/:id', authenticateToken, requireRole('superadmin', 'owner'), (req: AuthRequest, res: Response) => {
+app.put('/api/tenants/:id', authenticateToken, requireRole('superadmin', 'admin'), (req: AuthRequest, res: Response) => {
   const tenantId = Number(req.params.id);
   const tenant = db.prepare('SELECT * FROM tenants WHERE id = ?').get(tenantId) as any;
   if (!tenant) {
@@ -433,8 +665,8 @@ app.put('/api/tenants/:id', authenticateToken, requireRole('superadmin', 'owner'
     return;
   }
 
-  if (!verifyPropertyAccess(req, tenant.property_id)) {
-    res.status(403).json({ error: 'Access denied' });
+  if (!verifyPropertyAccess(req, tenant.property_id, { write: true })) {
+    res.status(403).json({ error: 'Access denied or property is archived' });
     return;
   }
 
@@ -450,6 +682,13 @@ app.put('/api/tenants/:id', authenticateToken, requireRole('superadmin', 'owner'
     emergencyPhone,
     shareContact,
   } = req.body;
+
+  const rentChanged = Number(rent) !== Number(tenant.rent);
+  const depositChanged = (Number(deposit) || 0) !== (Number(tenant.deposit) || 0);
+  if ((rentChanged || depositChanged) && !hasAdminPermission(req.user, 'canEditRentDeposit')) {
+    res.status(403).json({ error: 'Permission denied: rent and deposit overrides are restricted by Super Admin' });
+    return;
+  }
 
   db.prepare(`
     UPDATE tenants
@@ -474,7 +713,7 @@ app.put('/api/tenants/:id', authenticateToken, requireRole('superadmin', 'owner'
   res.json({ message: 'Tenant updated successfully' });
 });
 
-app.post('/api/tenants/:id/checkout', authenticateToken, requireRole('superadmin', 'owner'), (req: AuthRequest, res: Response) => {
+app.post('/api/tenants/:id/checkout', authenticateToken, requireRole('superadmin', 'admin'), (req: AuthRequest, res: Response) => {
   const tenantId = Number(req.params.id);
   const tenant = db.prepare('SELECT * FROM tenants WHERE id = ?').get(tenantId) as any;
   if (!tenant || tenant.status !== 'active') {
@@ -482,8 +721,8 @@ app.post('/api/tenants/:id/checkout', authenticateToken, requireRole('superadmin
     return;
   }
 
-  if (!verifyPropertyAccess(req, tenant.property_id)) {
-    res.status(403).json({ error: 'Access denied' });
+  if (!verifyPropertyAccess(req, tenant.property_id, { write: true })) {
+    res.status(403).json({ error: 'Access denied or property is archived' });
     return;
   }
 
@@ -499,7 +738,7 @@ app.post('/api/tenants/:id/checkout', authenticateToken, requireRole('superadmin
   res.json({ message: 'Tenant checked out and bed freed successfully' });
 });
 
-app.post('/api/tenants/:id/restore', authenticateToken, requireRole('superadmin', 'owner'), (req: AuthRequest, res: Response) => {
+app.post('/api/tenants/:id/restore', authenticateToken, requireRole('superadmin', 'admin'), (req: AuthRequest, res: Response) => {
   const tenantId = Number(req.params.id);
   const tenant = db.prepare('SELECT * FROM tenants WHERE id = ?').get(tenantId) as any;
   if (!tenant || tenant.status !== 'checkedout') {
@@ -507,8 +746,8 @@ app.post('/api/tenants/:id/restore', authenticateToken, requireRole('superadmin'
     return;
   }
 
-  if (!verifyPropertyAccess(req, tenant.property_id)) {
-    res.status(403).json({ error: 'Access denied' });
+  if (!verifyPropertyAccess(req, tenant.property_id, { write: true })) {
+    res.status(403).json({ error: 'Access denied or property is archived' });
     return;
   }
 
@@ -651,10 +890,10 @@ app.get('/api/properties/:propertyId/expenses', authenticateToken, (req: AuthReq
   res.json(rows);
 });
 
-app.post('/api/properties/:propertyId/expenses', authenticateToken, requireRole('superadmin', 'owner'), (req: AuthRequest, res: Response) => {
+app.post('/api/properties/:propertyId/expenses', authenticateToken, requireRole('superadmin', 'admin'), (req: AuthRequest, res: Response) => {
   const propertyId = Number(req.params.propertyId);
-  if (!verifyPropertyAccess(req, propertyId)) {
-    res.status(403).json({ error: 'Access denied' });
+  if (!verifyPropertyAccess(req, propertyId, { write: true })) {
+    res.status(403).json({ error: 'Access denied or property is archived' });
     return;
   }
 
@@ -674,7 +913,12 @@ app.post('/api/properties/:propertyId/expenses', authenticateToken, requireRole(
   res.status(201).json({ id: Number(result.lastInsertRowid), message: 'Expense recorded' });
 });
 
-app.delete('/api/expenses/:id', authenticateToken, requireRole('superadmin', 'owner'), (req: AuthRequest, res: Response) => {
+app.delete('/api/expenses/:id', authenticateToken, requireRole('superadmin', 'admin'), (req: AuthRequest, res: Response) => {
+  if (!hasAdminPermission(req.user, 'canDeleteRecords')) {
+    res.status(403).json({ error: 'Permission denied: deleting expenses is disabled by your Super Admin' });
+    return;
+  }
+
   const expenseId = Number(req.params.id);
   const expense = db.prepare('SELECT property_id, category, amount FROM expenses WHERE id = ?').get(expenseId) as any;
   if (!expense) {
@@ -682,8 +926,8 @@ app.delete('/api/expenses/:id', authenticateToken, requireRole('superadmin', 'ow
     return;
   }
 
-  if (!verifyPropertyAccess(req, expense.property_id)) {
-    res.status(403).json({ error: 'Access denied' });
+  if (!verifyPropertyAccess(req, expense.property_id, { write: true })) {
+    res.status(403).json({ error: 'Access denied or property is archived' });
     return;
   }
 
@@ -798,8 +1042,18 @@ app.get('/api/properties/:propertyId/complaints', authenticateToken, (req: AuthR
   res.json(list);
 });
 
-app.put('/api/complaints/:id/status', authenticateToken, requireRole('superadmin', 'owner'), (req: AuthRequest, res: Response) => {
+app.put('/api/complaints/:id/status', authenticateToken, requireRole('superadmin', 'admin'), (req: AuthRequest, res: Response) => {
   const complaintId = Number(req.params.id);
+  const complaint = db.prepare('SELECT id, property_id FROM complaints WHERE id = ?').get(complaintId) as any;
+  if (!complaint) {
+    res.status(404).json({ error: 'Complaint not found' });
+    return;
+  }
+  if (!verifyPropertyAccess(req, complaint.property_id, { write: true })) {
+    res.status(403).json({ error: 'Access denied or property is archived' });
+    return;
+  }
+
   const { status, resolutionNote } = req.body;
   if (!['pending', 'in_progress', 'resolved'].includes(status)) {
     res.status(400).json({ error: 'Invalid status' });
@@ -829,10 +1083,10 @@ app.get('/api/properties/:propertyId/notices', authenticateToken, (req: AuthRequ
   res.json(notices);
 });
 
-app.post('/api/properties/:propertyId/notices', authenticateToken, requireRole('superadmin', 'owner'), (req: AuthRequest, res: Response) => {
+app.post('/api/properties/:propertyId/notices', authenticateToken, requireRole('superadmin', 'admin'), (req: AuthRequest, res: Response) => {
   const propertyId = Number(req.params.propertyId);
-  if (!verifyPropertyAccess(req, propertyId)) {
-    res.status(403).json({ error: 'Access denied' });
+  if (!verifyPropertyAccess(req, propertyId, { write: true })) {
+    res.status(403).json({ error: 'Access denied or property is archived' });
     return;
   }
 
@@ -852,6 +1106,29 @@ app.post('/api/properties/:propertyId/notices', authenticateToken, requireRole('
   res.status(201).json({ id: Number(result.lastInsertRowid), message: 'Notice posted' });
 });
 
+app.delete('/api/notices/:id', authenticateToken, requireRole('superadmin', 'admin'), (req: AuthRequest, res: Response) => {
+  if (!hasAdminPermission(req.user, 'canDeleteRecords')) {
+    res.status(403).json({ error: 'Permission denied: deleting notices is disabled by your Super Admin' });
+    return;
+  }
+
+  const noticeId = Number(req.params.id);
+  const notice = db.prepare('SELECT id, property_id, title FROM notices WHERE id = ?').get(noticeId) as any;
+  if (!notice) {
+    res.status(404).json({ error: 'Notice not found' });
+    return;
+  }
+
+  if (!verifyPropertyAccess(req, notice.property_id, { write: true })) {
+    res.status(403).json({ error: 'Access denied or property is archived' });
+    return;
+  }
+
+  db.prepare('DELETE FROM notices WHERE id = ?').run(noticeId);
+  logAudit(req.user!.id, 'DELETE_NOTICE', `Deleted notice: ${notice.title}`, req.ip);
+  res.json({ message: 'Notice deleted' });
+});
+
 // -------------------------------------------------------------
 // Tenant Portal Specific Endpoints (Self Service)
 // -------------------------------------------------------------
@@ -863,7 +1140,11 @@ app.get('/api/tenant/me', authenticateToken, (req: AuthRequest, res: Response) =
 
   const tenant = db.prepare(`
     SELECT t.*, r.room_number, r.floor, r.capacity, r.room_type, b.bed_number,
-           pr.name as property_name, pr.address as property_address, pr.city as property_city
+           pr.name as property_name, pr.address as property_address, pr.city as property_city,
+           pr.phone as property_phone, pr.email as property_email, pr.upi_id as property_upi_id,
+           pr.bank_account_name as property_bank_account_name,
+           pr.bank_account_number as property_bank_account_number,
+           pr.bank_ifsc as property_bank_ifsc
     FROM tenants t
     JOIN rooms r ON t.room_id = r.id
     JOIN beds b ON t.bed_id = b.id
@@ -1066,46 +1347,283 @@ app.get('/api/tenant/requests', authenticateToken, (req: AuthRequest, res: Respo
 });
 
 // -------------------------------------------------------------
-// Super Admin Endpoints
+// Super Admin: Admin Governance & Signup Approval Queue
 // -------------------------------------------------------------
-app.get('/api/superadmin/stats', authenticateToken, requireRole('superadmin'), (req: Request, res: Response) => {
-  const propertyCount = (db.prepare('SELECT COUNT(*) as c FROM properties').get() as any).c;
-  const ownerCount = (db.prepare('SELECT COUNT(*) as c FROM users WHERE role = \'owner\'').get() as any).c;
-  const tenantCount = (db.prepare('SELECT COUNT(*) as c FROM tenants WHERE status = \'active\'').get() as any).c;
-  const bedStats = db.prepare(`
-    SELECT COUNT(*) as total,
-           SUM(CASE WHEN status = 'occupied' THEN 1 ELSE 0 END) as occupied
-    FROM beds
-  `).get() as any;
+app.get('/api/superadmin/admins', authenticateToken, requireRole('superadmin'), (_req: AuthRequest, res: Response) => {
+  const admins = db
+    .prepare(
+      `SELECT u.id, u.name, u.email, u.phone, u.is_active, u.permissions, u.created_at,
+              p.id as assigned_property_id, p.name as assigned_property_name, p.status as assigned_property_status
+       FROM users u
+       LEFT JOIN properties p ON p.admin_id = u.id
+       WHERE u.role = 'admin'
+       ORDER BY u.id ASC`
+    )
+    .all() as any[];
 
-  const totalBeds = bedStats?.total || 0;
-  const occupiedBeds = bedStats?.occupied || 0;
+  res.json(
+    admins.map((a) => ({
+      id: a.id,
+      name: a.name,
+      email: a.email,
+      phone: a.phone,
+      is_active: a.is_active !== 0,
+      permissions: parseAdminPermissions(a.permissions),
+      assigned_property_id: a.assigned_property_id ?? null,
+      assigned_property_name: a.assigned_property_name ?? null,
+      assigned_property_status: a.assigned_property_status ?? null,
+      created_at: a.created_at,
+    }))
+  );
+});
 
+app.post('/api/superadmin/admins', authenticateToken, requireRole('superadmin'), (req: AuthRequest, res: Response) => {
+  const { name, email, phone, password, propertyId, permissions } = req.body;
+  if (!name || !email || !password) {
+    res.status(400).json({ error: 'Admin name, email, and password are required' });
+    return;
+  }
+
+  const normalizedEmail = String(email).trim().toLowerCase();
+  if (db.prepare('SELECT id FROM users WHERE LOWER(email) = ?').get(normalizedEmail)) {
+    res.status(409).json({ error: 'An account with this email already exists' });
+    return;
+  }
+
+  const parsedPropertyId = propertyId ? Number(propertyId) : null;
+  if (parsedPropertyId !== null) {
+    const prop = db.prepare('SELECT id FROM properties WHERE id = ?').get(parsedPropertyId);
+    if (!prop) {
+      res.status(404).json({ error: 'Selected property not found' });
+      return;
+    }
+  }
+
+  const permObj: AdminPermissions = {
+    canEditRentDeposit: permissions?.canEditRentDeposit !== false,
+    canDeleteRecords: permissions?.canDeleteRecords !== false,
+    canExportBackup: permissions?.canExportBackup !== false,
+  };
+
+  const result = db
+    .prepare(
+      `INSERT INTO users (name, email, password_hash, role, phone, is_active, token_version, permissions, created_at)
+       VALUES (?, ?, ?, 'admin', ?, 1, 1, ?, ?)`
+    )
+    .run(
+      String(name).trim(),
+      normalizedEmail,
+      hashPassword(String(password)),
+      phone ? String(phone).trim() : '',
+      JSON.stringify(permObj),
+      new Date().toISOString()
+    );
+
+  const newAdminId = Number(result.lastInsertRowid);
+  if (parsedPropertyId !== null) {
+    assignPropertyToAdminOneToOne(parsedPropertyId, newAdminId);
+  }
+
+  logAudit(req.user!.id, 'APPOINT_ADMIN', `Appointed admin ${normalizedEmail}`, req.ip);
+  res.status(201).json({ id: newAdminId, message: 'Admin appointed successfully' });
+});
+
+app.put('/api/superadmin/admins/:id', authenticateToken, requireRole('superadmin'), (req: AuthRequest, res: Response) => {
+  const adminId = Number(req.params.id);
+  const existing = db.prepare("SELECT id, name, phone, permissions FROM users WHERE id = ? AND role = 'admin'").get(adminId) as any;
+  if (!existing) {
+    res.status(404).json({ error: 'Admin account not found' });
+    return;
+  }
+
+  const { name, phone, propertyId, permissions } = req.body;
+  const currentPerm = parseAdminPermissions(existing.permissions);
+  const nextPerm: AdminPermissions = permissions
+    ? {
+        canEditRentDeposit: permissions.canEditRentDeposit !== undefined ? Boolean(permissions.canEditRentDeposit) : currentPerm.canEditRentDeposit,
+        canDeleteRecords: permissions.canDeleteRecords !== undefined ? Boolean(permissions.canDeleteRecords) : currentPerm.canDeleteRecords,
+        canExportBackup: permissions.canExportBackup !== undefined ? Boolean(permissions.canExportBackup) : currentPerm.canExportBackup,
+      }
+    : currentPerm;
+
+  db.prepare('UPDATE users SET name = ?, phone = ?, permissions = ? WHERE id = ?').run(
+    name !== undefined ? String(name).trim() : existing.name,
+    phone !== undefined ? String(phone).trim() : existing.phone,
+    JSON.stringify(nextPerm),
+    adminId
+  );
+
+  if (Object.prototype.hasOwnProperty.call(req.body, 'propertyId')) {
+    const parsedPropertyId = propertyId ? Number(propertyId) : null;
+    if (parsedPropertyId !== null) {
+      const prop = db.prepare('SELECT id FROM properties WHERE id = ?').get(parsedPropertyId);
+      if (!prop) {
+        res.status(404).json({ error: 'Selected property not found' });
+        return;
+      }
+    }
+    assignPropertyToAdminOneToOne(parsedPropertyId, adminId);
+  }
+
+  logAudit(req.user!.id, 'UPDATE_ADMIN', `Updated admin ID ${adminId} assignment & permissions`, req.ip);
+  res.json({ message: 'Admin assignment and permissions updated' });
+});
+
+app.post('/api/superadmin/admins/:id/status', authenticateToken, requireRole('superadmin'), (req: AuthRequest, res: Response) => {
+  const adminId = Number(req.params.id);
+  const existing = db.prepare("SELECT id, email FROM users WHERE id = ? AND role = 'admin'").get(adminId) as any;
+  if (!existing) {
+    res.status(404).json({ error: 'Admin account not found' });
+    return;
+  }
+
+  const isActive = Boolean(req.body.isActive);
+  db.prepare('UPDATE users SET is_active = ?, token_version = token_version + 1 WHERE id = ?').run(isActive ? 1 : 0, adminId);
+  logAudit(req.user!.id, isActive ? 'ACTIVATE_ADMIN' : 'SUSPEND_ADMIN', `Admin ${existing.email}`, req.ip);
+  res.json({ message: isActive ? 'Admin account activated' : 'Admin account suspended' });
+});
+
+app.post('/api/superadmin/admins/:id/reset-access', authenticateToken, requireRole('superadmin'), (req: AuthRequest, res: Response) => {
+  const adminId = Number(req.params.id);
+  const existing = db.prepare("SELECT id, email FROM users WHERE id = ? AND role = 'admin'").get(adminId) as any;
+  if (!existing) {
+    res.status(404).json({ error: 'Admin account not found' });
+    return;
+  }
+
+  const newPassword = req.body?.password ? String(req.body.password).trim() : '';
+  if (newPassword) {
+    db.prepare('UPDATE users SET password_hash = ?, token_version = token_version + 1 WHERE id = ?').run(
+      hashPassword(newPassword),
+      adminId
+    );
+  } else {
+    db.prepare('UPDATE users SET token_version = token_version + 1 WHERE id = ?').run(adminId);
+  }
+
+  logAudit(req.user!.id, 'RESET_ADMIN_ACCESS', `Reset access for ${existing.email}`, req.ip);
   res.json({
-    totalProperties: propertyCount,
-    totalOwners: ownerCount,
-    activeTenants: tenantCount,
-    totalBeds,
-    occupiedBeds,
-    occupancyRate: totalBeds > 0 ? Math.round((occupiedBeds / totalBeds) * 100) : 0,
+    message: newPassword
+      ? 'Admin password updated and active sessions revoked without affecting tenant data.'
+      : 'Admin sessions revoked cleanly without affecting tenant data.',
   });
 });
 
-app.get('/api/superadmin/audit', authenticateToken, requireRole('superadmin'), (req: Request, res: Response) => {
-  const logs = db.prepare(`
-    SELECT a.*, u.name as user_name, u.email as user_email, u.role as user_role
-    FROM audit_logs a
-    LEFT JOIN users u ON a.user_id = u.id
-    ORDER BY a.created_at DESC
-    LIMIT 100
-  `).all();
-  res.json(logs);
+app.delete('/api/superadmin/admins/:id', authenticateToken, requireRole('superadmin'), (req: AuthRequest, res: Response) => {
+  const adminId = Number(req.params.id);
+  const existing = db.prepare("SELECT id, email FROM users WHERE id = ? AND role = 'admin'").get(adminId) as any;
+  if (!existing) {
+    res.status(404).json({ error: 'Admin account not found' });
+    return;
+  }
+
+  // Properties keep existing rooms, tenants, and payments (admin_id sets to NULL)
+  db.prepare('UPDATE properties SET admin_id = NULL WHERE admin_id = ?').run(adminId);
+  db.prepare('DELETE FROM users WHERE id = ?').run(adminId);
+  logAudit(req.user!.id, 'REMOVE_ADMIN', `Removed admin ${existing.email}`, req.ip);
+  res.json({ message: 'Admin removed cleanly; all properties and tenant data remain intact.' });
+});
+
+app.get('/api/superadmin/admin-requests', authenticateToken, requireRole('superadmin'), (_req: AuthRequest, res: Response) => {
+  const requests = db
+    .prepare(
+      `SELECT r.id, r.name, r.email, r.phone, r.requested_property_id, r.status, r.reviewer_note,
+              r.assigned_property_id, r.created_at, r.reviewed_at,
+              p.name as assigned_property_name
+       FROM admin_signup_requests r
+       LEFT JOIN properties p ON r.assigned_property_id = p.id
+       ORDER BY CASE WHEN r.status = 'pending' THEN 0 ELSE 1 END, r.created_at DESC, r.id DESC`
+    )
+    .all();
+  res.json(requests);
+});
+
+app.post('/api/superadmin/admin-requests/:id/approve', authenticateToken, requireRole('superadmin'), (req: AuthRequest, res: Response) => {
+  const reqId = Number(req.params.id);
+  const signupReq = db.prepare('SELECT * FROM admin_signup_requests WHERE id = ?').get(reqId) as any;
+  if (!signupReq) {
+    res.status(404).json({ error: 'Admin signup request not found' });
+    return;
+  }
+  if (signupReq.status !== 'pending') {
+    res.status(400).json({ error: 'This signup request has already been processed' });
+    return;
+  }
+
+  if (db.prepare('SELECT id FROM users WHERE LOWER(email) = LOWER(?)').get(signupReq.email)) {
+    res.status(409).json({ error: 'An active user already exists for this email' });
+    return;
+  }
+
+  const parsedPropertyId = req.body?.propertyId ? Number(req.body.propertyId) : null;
+  if (parsedPropertyId !== null) {
+    const prop = db.prepare('SELECT id FROM properties WHERE id = ?').get(parsedPropertyId);
+    if (!prop) {
+      res.status(404).json({ error: 'Selected property not found' });
+      return;
+    }
+  }
+
+  const permObj: AdminPermissions = {
+    canEditRentDeposit: req.body?.permissions?.canEditRentDeposit !== false,
+    canDeleteRecords: req.body?.permissions?.canDeleteRecords !== false,
+    canExportBackup: req.body?.permissions?.canExportBackup !== false,
+  };
+
+  const now = new Date().toISOString();
+  const userRes = db
+    .prepare(
+      `INSERT INTO users (name, email, password_hash, role, phone, is_active, token_version, permissions, created_at)
+       VALUES (?, ?, ?, 'admin', ?, 1, 1, ?, ?)`
+    )
+    .run(signupReq.name, signupReq.email, signupReq.password_hash, signupReq.phone, JSON.stringify(permObj), now);
+
+  const newAdminId = Number(userRes.lastInsertRowid);
+  if (parsedPropertyId !== null) {
+    assignPropertyToAdminOneToOne(parsedPropertyId, newAdminId);
+  }
+
+  db.prepare(
+    `UPDATE admin_signup_requests
+     SET status = 'approved', assigned_property_id = ?, reviewed_at = ?
+     WHERE id = ?`
+  ).run(parsedPropertyId, now, reqId);
+
+  logAudit(req.user!.id, 'APPROVE_ADMIN_REQUEST', `Approved ${signupReq.email}`, req.ip);
+  res.json({ id: newAdminId, message: `${signupReq.name} approved as Admin` });
+});
+
+app.post('/api/superadmin/admin-requests/:id/reject', authenticateToken, requireRole('superadmin'), (req: AuthRequest, res: Response) => {
+  const reqId = Number(req.params.id);
+  const signupReq = db.prepare('SELECT * FROM admin_signup_requests WHERE id = ?').get(reqId) as any;
+  if (!signupReq) {
+    res.status(404).json({ error: 'Admin signup request not found' });
+    return;
+  }
+  if (signupReq.status !== 'pending') {
+    res.status(400).json({ error: 'This signup request has already been processed' });
+    return;
+  }
+
+  db.prepare(
+    `UPDATE admin_signup_requests
+     SET status = 'rejected', reviewer_note = ?, reviewed_at = ?
+     WHERE id = ?`
+  ).run(req.body?.note ? String(req.body.note).trim() : null, new Date().toISOString(), reqId);
+
+  logAudit(req.user!.id, 'REJECT_ADMIN_REQUEST', `Rejected ${signupReq.email}`, req.ip);
+  res.json({ message: 'Admin signup request rejected' });
 });
 
 // -------------------------------------------------------------
 // Backup Export / Import Endpoints
 // -------------------------------------------------------------
-app.get('/api/backup/export', authenticateToken, requireRole('superadmin', 'owner'), (req: AuthRequest, res: Response) => {
+app.get('/api/backup/export', authenticateToken, requireRole('superadmin', 'admin'), (req: AuthRequest, res: Response) => {
+  if (!hasAdminPermission(req.user, 'canExportBackup')) {
+    res.status(403).json({ error: 'Permission denied: backup export is restricted by your Super Admin' });
+    return;
+  }
+
   const propertyId = Number(req.query.propertyId);
   if (propertyId && !verifyPropertyAccess(req, propertyId)) {
     res.status(403).json({ error: 'Access denied' });

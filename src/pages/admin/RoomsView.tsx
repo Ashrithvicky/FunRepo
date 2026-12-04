@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Property, Room } from '../../types';
 import { api } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
 import { StyledSelect } from '../../components/StyledSelect';
 import { useToast } from '../../components/Toast';
 import { RoomsGridSkeleton, InlineSpinner } from '../../components/LoadingStates';
@@ -13,7 +14,9 @@ interface RoomsViewProps {
 }
 
 export const RoomsView: React.FC<RoomsViewProps> = ({ property, onOpenAddRoom, onAssignBed }) => {
+  const { user } = useAuth();
   const { showToast } = useToast();
+  const canDeleteRecords = user?.role === 'superadmin' || user?.permissions?.canDeleteRecords !== false;
   const [rooms, setRooms] = useState<Room[]>([]);
   const [loading, setLoading] = useState(true);
   const [deletingRoomId, setDeletingRoomId] = useState<number | null>(null);
@@ -210,19 +213,21 @@ export const RoomsView: React.FC<RoomsViewProps> = ({ property, onOpenAddRoom, o
                       <span>Assign Bed</span>
                     </button>
                   )}
-                  <button
-                    onClick={() => handleDeleteRoom(room.id, room.room_number)}
-                    disabled={deletingRoomId === room.id}
-                    title="Delete Room"
-                    aria-label={`Delete Room ${room.room_number}`}
-                    className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition disabled:opacity-50"
-                  >
-                    {deletingRoomId === room.id ? (
-                      <InlineSpinner size={14} className="text-rose-600" />
-                    ) : (
-                      <Trash2 className="w-3.5 h-3.5" />
-                    )}
-                  </button>
+                  {canDeleteRecords && (
+                    <button
+                      onClick={() => handleDeleteRoom(room.id, room.room_number)}
+                      disabled={deletingRoomId === room.id}
+                      title="Delete Room"
+                      aria-label={`Delete Room ${room.room_number}`}
+                      className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition disabled:opacity-50"
+                    >
+                      {deletingRoomId === room.id ? (
+                        <InlineSpinner size={14} className="text-rose-600" />
+                      ) : (
+                        <Trash2 className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

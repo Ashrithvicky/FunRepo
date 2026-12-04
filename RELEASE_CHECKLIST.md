@@ -13,12 +13,12 @@
 - [x] Export and verify JSON backup.
 
 ## Production readiness (Implemented & Verified)
-- [x] Add secure owner sign-in and role-based authorization (JWT + bcrypt).
+- [x] Add secure admin sign-in and role-based authorization (JWT + bcrypt).
 - [x] Add tenant authentication for roommate view; enforce access checks server-side.
 - [x] Replace localStorage with secured relational database (`node:sqlite`) and tested backup/restore.
 - [x] Multi-property data isolation: `property_id` enforced on every room, tenant, payment, and expense.
 - [x] Minimize identity data: store only necessary references (e.g., last 4 digits of Aadhaar or passport number).
-- [x] Maintenance complaint ticket tracker (tenant to owner workflow).
+- [x] Maintenance complaint ticket tracker (tenant to admin workflow).
 - [x] Real-time security audit logging for administrative actions.
 - [x] Fully responsive modern React + Tailwind interface with desktop sidebar and mobile bottom navigation.
 

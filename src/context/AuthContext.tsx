@@ -10,7 +10,7 @@ interface AuthContextType {
   loading: boolean;
   signIn: (email: string, pass: string, expectedRole?: User['role']) => Promise<void>;
   logout: () => void;
-  switchProperty: (propId: number) => void;
+  switchProperty: (propId: number, fallbackProp?: Property) => void;
   refreshProperties: () => Promise<void>;
   updateUser: (partial: Partial<User>) => void;
 }
@@ -58,7 +58,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signIn = async (email: string, pass: string, expectedRole?: User['role']) => {
     const { token: newToken, user: newUser } = await api.signIn(email, pass);
     if (expectedRole && newUser.role !== expectedRole) {
-      const roleName = newUser.role === 'superadmin' ? 'Super Admin' : newUser.role === 'owner' ? 'Owner' : 'Tenant';
+      const roleName = newUser.role === 'superadmin' ? 'Super Admin' : newUser.role === 'admin' ? 'Admin' : 'Tenant';
       throw new Error('This account is registered as a ' + roleName + '. Please use the matching sign-in page.');
     }
 
@@ -90,8 +90,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setActiveProperty(null);
   };
 
-  const switchProperty = (propId: number) => {
-    const p = properties.find((item) => item.id === propId);
+  const switchProperty = (propId: number, fallbackProp?: Property) => {
+    const p = properties.find((item) => item.id === propId) || fallbackProp;
     if (p) {
       setActiveProperty(p);
       localStorage.setItem('staydesk_active_prop', String(p.id));

@@ -7,7 +7,7 @@
 **Privacy policy URL:** [publish the final policy at a public HTTPS URL]
 
 ## Full description
-StayDesk helps paying guest (PG) owners organize day-to-day property operations.
+StayDesk helps paying guest (PG) admins organize day-to-day property operations.
 
 - **Tenant records:** Names, phone numbers, joining dates, room assignments, emergency contacts and limited ID references where necessary.
 - **Room and bed allocation:** See occupied and vacant beds, assign tenants and record check-outs.

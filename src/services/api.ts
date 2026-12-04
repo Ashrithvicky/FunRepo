@@ -9,8 +9,10 @@ import {
   FinancialSummary,
   Complaint,
   Notice,
-  AuditLog,
   StayRequest,
+  AdminPermissions,
+  AdminAccount,
+  AdminSignupRequest,
 } from '../types';
 
 // In Capacitor (Android/iOS APK), relative "/api" won't work because
@@ -50,6 +52,21 @@ export const api = {
     return handleResponse(res);
   },
 
+  async submitAdminSignupRequest(data: {
+    name: string;
+    email: string;
+    phone: string;
+    password: string;
+    requestedPropertyId?: string;
+  }): Promise<{ id: number; message: string }> {
+    const res = await fetch(`${API_BASE}/auth/admin-signup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    return handleResponse(res);
+  },
+
   async getMe(): Promise<{ user: User; tenantDetails: any; properties: Property[] }> {
     const res = await fetch(`${API_BASE}/auth/me`, {
       headers: getAuthHeader(),
@@ -65,11 +82,61 @@ export const api = {
     return handleResponse(res);
   },
 
-  async createProperty(data: { name: string; address?: string; city?: string; ownerId?: number }): Promise<{ id: number }> {
+  async createProperty(data: {
+    name: string;
+    address?: string;
+    city?: string;
+    phone?: string;
+    email?: string;
+    upi_id?: string;
+    bank_account_name?: string;
+    bank_account_number?: string;
+    bank_ifsc?: string;
+    adminId?: number | null;
+  }): Promise<{ id: number; message: string }> {
     const res = await fetch(`${API_BASE}/properties`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
       body: JSON.stringify(data),
+    });
+    return handleResponse(res);
+  },
+
+  async updateProperty(
+    propertyId: number,
+    data: {
+      name: string;
+      address?: string;
+      city?: string;
+      phone?: string;
+      email?: string;
+      upi_id?: string;
+      bank_account_name?: string;
+      bank_account_number?: string;
+      bank_ifsc?: string;
+      adminId?: number | null;
+    }
+  ): Promise<{ message: string }> {
+    const res = await fetch(`${API_BASE}/properties/${propertyId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify(data),
+    });
+    return handleResponse(res);
+  },
+
+  async archiveProperty(propertyId: number): Promise<{ message: string }> {
+    const res = await fetch(`${API_BASE}/properties/${propertyId}/archive`, {
+      method: 'POST',
+      headers: getAuthHeader(),
+    });
+    return handleResponse(res);
+  },
+
+  async restoreProperty(propertyId: number): Promise<{ message: string }> {
+    const res = await fetch(`${API_BASE}/properties/${propertyId}/restore`, {
+      method: 'POST',
+      headers: getAuthHeader(),
     });
     return handleResponse(res);
   },
@@ -242,6 +309,14 @@ export const api = {
     return handleResponse(res);
   },
 
+  async deleteNotice(noticeId: number): Promise<void> {
+    const res = await fetch(`${API_BASE}/notices/${noticeId}`, {
+      method: 'DELETE',
+      headers: getAuthHeader(),
+    });
+    return handleResponse(res);
+  },
+
   // Tenant Portal
   async getTenantMe(): Promise<any> {
     const res = await fetch(`${API_BASE}/tenant/me`, {
@@ -301,24 +376,97 @@ export const api = {
     return handleResponse(res);
   },
 
-  // Super Admin
-  async getSuperAdminStats(): Promise<{
-    totalProperties: number;
-    totalOwners: number;
-    activeTenants: number;
-    totalBeds: number;
-    occupiedBeds: number;
-    occupancyRate: number;
-  }> {
-    const res = await fetch(`${API_BASE}/superadmin/stats`, {
+  // Super Admin: Admin Governance & Signup Approval Queue
+  async getSuperAdminAdmins(): Promise<AdminAccount[]> {
+    const res = await fetch(`${API_BASE}/superadmin/admins`, {
       headers: getAuthHeader(),
     });
     return handleResponse(res);
   },
 
-  async getAuditLogs(): Promise<AuditLog[]> {
-    const res = await fetch(`${API_BASE}/superadmin/audit`, {
+  async createAdminAccount(data: {
+    name: string;
+    email: string;
+    phone?: string;
+    password: string;
+    propertyId?: number | null;
+    permissions?: AdminPermissions;
+  }): Promise<{ id: number; message: string }> {
+    const res = await fetch(`${API_BASE}/superadmin/admins`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify(data),
+    });
+    return handleResponse(res);
+  },
+
+  async updateAdminAccount(
+    adminId: number,
+    data: {
+      name?: string;
+      phone?: string;
+      propertyId?: number | null;
+      permissions?: AdminPermissions;
+    }
+  ): Promise<{ message: string }> {
+    const res = await fetch(`${API_BASE}/superadmin/admins/${adminId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify(data),
+    });
+    return handleResponse(res);
+  },
+
+  async toggleAdminStatus(adminId: number, isActive: boolean): Promise<{ message: string }> {
+    const res = await fetch(`${API_BASE}/superadmin/admins/${adminId}/status`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify({ isActive }),
+    });
+    return handleResponse(res);
+  },
+
+  async resetAdminAccess(adminId: number, password?: string): Promise<{ message: string }> {
+    const res = await fetch(`${API_BASE}/superadmin/admins/${adminId}/reset-access`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify(password ? { password } : {}),
+    });
+    return handleResponse(res);
+  },
+
+  async deleteAdminAccount(adminId: number): Promise<{ message: string }> {
+    const res = await fetch(`${API_BASE}/superadmin/admins/${adminId}`, {
+      method: 'DELETE',
       headers: getAuthHeader(),
+    });
+    return handleResponse(res);
+  },
+
+  async getAdminSignupRequests(): Promise<AdminSignupRequest[]> {
+    const res = await fetch(`${API_BASE}/superadmin/admin-requests`, {
+      headers: getAuthHeader(),
+    });
+    return handleResponse(res);
+  },
+
+  async approveAdminSignupRequest(
+    requestId: number,
+    data: { propertyId?: number | null; permissions?: AdminPermissions }
+  ): Promise<{ id: number; message: string }> {
+    const res = await fetch(`${API_BASE}/superadmin/admin-requests/${requestId}/approve`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify(data),
+    });
+    return handleResponse(res);
+  },
+
+  async rejectAdminSignupRequest(requestId: number, note?: string): Promise<{ message: string }> {
+    const res = await fetch(`${API_BASE}/superadmin/admin-requests/${requestId}/reject`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify(note ? { note } : {}),
     });
     return handleResponse(res);
   },
@@ -326,5 +474,19 @@ export const api = {
   // Backup Export
   getBackupExportUrl(propertyId?: number): string {
     return `${API_BASE}/backup/export${propertyId ? `?propertyId=${propertyId}` : ''}`;
+  },
+
+  async downloadBackupExport(propertyId?: number): Promise<Blob> {
+    const url = this.getBackupExportUrl(propertyId);
+    const res = await fetch(url, { headers: getAuthHeader() });
+    if (!res.ok) {
+      let msg = 'Failed to export backup';
+      try {
+        const data = await res.json();
+        msg = data.error || data.message || msg;
+      } catch {}
+      throw new Error(msg);
+    }
+    return res.blob();
   },
 };

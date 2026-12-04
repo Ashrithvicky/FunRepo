@@ -1,14 +1,15 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { Building2, LogOut, ShieldCheck, UserCheck, Home, ChevronDown, User, Menu } from 'lucide-react';
+import { Building2, LogOut, ShieldCheck, UserCheck, Home, ChevronDown, User, Menu, ArrowLeft } from 'lucide-react';
 import { ProfileModal } from './ProfileModal';
 import { BrandLogo } from './BrandLogo';
 
 interface NavbarProps {
   onToggleMobileMenu?: () => void;
+  onBackToPortfolio?: () => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ onToggleMobileMenu }) => {
+export const Navbar: React.FC<NavbarProps> = ({ onToggleMobileMenu, onBackToPortfolio }) => {
   const { user, activeProperty, logout } = useAuth();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
@@ -41,7 +42,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleMobileMenu }) => {
             <ShieldCheck className="w-3 h-3" /> Super Admin
           </span>
         );
-      case 'owner':
+      case 'admin':
         return (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700 border border-blue-200 shrink-0">
             <Building2 className="w-3 h-3" /> Admin
@@ -63,7 +64,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleMobileMenu }) => {
       <header className="sticky top-0 z-30 min-h-14 pt-[env(safe-area-inset-top)] bg-white border-b border-slate-200 shadow-sm flex items-center justify-between gap-2 px-3">
         {/* Left: Menu button (Admin) + Brand (+ Property for Tenant) */}
         <div className="flex items-center gap-2 min-w-0">
-          {user?.role === 'owner' && onToggleMobileMenu && (
+          {(user?.role === 'admin' || user?.role === 'superadmin') && onToggleMobileMenu && (
             <button
               type="button"
               onClick={onToggleMobileMenu}
@@ -73,11 +74,23 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleMobileMenu }) => {
               <Menu className="w-5 h-5" />
             </button>
           )}
-          <BrandLogo
-            showIcon={user?.role !== 'tenant' && user?.role !== 'owner'}
-            iconClassName="w-7 h-7 rounded-lg object-contain shadow-xs shrink-0"
-            textClassName="font-extrabold text-slate-900 tracking-tight text-sm block leading-none"
-          />
+          {onBackToPortfolio ? (
+            <button
+              type="button"
+              onClick={onBackToPortfolio}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[11px] transition active:scale-95 shrink-0"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>All Properties</span>
+            </button>
+          ) : (
+            <BrandLogo
+              showIcon={false}
+              className={`flex items-center gap-2.5 ${!onToggleMobileMenu ? 'pl-2' : ''}`}
+              iconClassName="w-7 h-7 rounded-lg object-contain shadow-xs shrink-0"
+              textClassName="font-extrabold text-slate-900 tracking-tight text-sm block leading-none"
+            />
+          )}
           {activeProperty && user?.role === 'tenant' && (
             <div className="flex items-center gap-1 text-[11px] text-slate-500 font-semibold border-l border-slate-200 pl-2 min-w-0">
               <Home className="w-3 h-3 text-slate-400 shrink-0" />

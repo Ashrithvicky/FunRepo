@@ -20,24 +20,54 @@ export function seedData() {
   `);
   superAdminStmt.run('Platform Administrator', 'superadmin@staydesk.in', superPassword, '+91 98765 00000', new Date().toISOString());
 
-  // 2. Create PG Owner
-  const ownerPassword = hashPassword('Owner@123');
-  const ownerStmt = db.prepare(`
-    INSERT INTO users (name, email, password_hash, role, phone, created_at)
-    VALUES (?, ?, ?, 'owner', ?, ?)
+  // 2. Create PG Admin (assigned 1-to-1 to Demo Property)
+  const adminPassword = hashPassword('Admin@123');
+  const defaultPermissions = JSON.stringify({
+    canEditRentDeposit: true,
+    canDeleteRecords: true,
+    canExportBackup: true,
+  });
+  const adminStmt = db.prepare(`
+    INSERT INTO users (name, email, password_hash, role, phone, is_active, token_version, permissions, created_at)
+    VALUES (?, ?, ?, 'admin', ?, 1, 1, ?, ?)
   `);
-  const ownerResult = ownerStmt.run('Rajesh Sharma', 'owner@staydesk.in', ownerPassword, '+91 98765 11111', new Date().toISOString());
-  const ownerId = Number(ownerResult.lastInsertRowid);
+  const adminResult = adminStmt.run(
+    'Rajesh Sharma',
+    'admin@staydesk.in',
+    adminPassword,
+    '+91 98765 11111',
+    defaultPermissions,
+    new Date().toISOString()
+  );
+  const adminId = Number(adminResult.lastInsertRowid);
 
-  // 3. Create Properties
+  // 3. Create Properties (1-to-1 Admin -> Property; Katpadi starts unassigned)
   const propStmt = db.prepare(`
-    INSERT INTO properties (name, address, city, owner_id, created_at)
-    VALUES (?, ?, ?, ?, ?)
+    INSERT INTO properties (name, address, city, phone, email, upi_id, status, admin_id, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, 'active', ?, ?)
   `);
-  const prop1Result = propStmt.run('Demo Property', 'Plot 42, 3rd Cross, Main Road, Gandhi Nagar', 'Vellore', ownerId, new Date().toISOString());
+  const prop1Result = propStmt.run(
+    'Demo Property',
+    'Plot 42, 3rd Cross, Main Road, Gandhi Nagar',
+    'Vellore',
+    '+91 98765 11111',
+    'demoproperty@staydesk.in',
+    'staydesk@okaxis',
+    adminId,
+    new Date().toISOString()
+  );
   const prop1Id = Number(prop1Result.lastInsertRowid);
 
-  const prop2Result = propStmt.run('StayDesk Katpadi Residency', 'Near VIT East Gate, Katpadi', 'Vellore', ownerId, new Date().toISOString());
+  const prop2Result = propStmt.run(
+    'StayDesk Katpadi Residency',
+    'Near VIT East Gate, Katpadi',
+    'Vellore',
+    '+91 98765 22222',
+    'katpadi@staydesk.in',
+    'staydesk.katpadi@okaxis',
+    null,
+    new Date().toISOString()
+  );
   const prop2Id = Number(prop2Result.lastInsertRowid);
 
   // 4. Create Rooms & Beds for Property 1

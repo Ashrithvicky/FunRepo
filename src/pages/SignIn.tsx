@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { api } from '../services/api';
 import { useToast } from '../components/Toast';
 import { StyledSelect } from '../components/StyledSelect';
 import { ButtonSpinner } from '../components/LoadingStates';
@@ -32,7 +33,7 @@ const inputClass =
 const passwordPattern = '^(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#$%^&*]).{8,}$';
 const passwordRule = /^(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#$%^&*]).{8,}$/;
 const demoAccounts: Record<UserRole, { email: string; password: string }> = {
-  owner: { email: 'owner@staydesk.in', password: 'Owner@123' },
+  admin: { email: 'admin@staydesk.in', password: 'Admin@123' },
   tenant: { email: 'arun@staydesk.in', password: 'Tenant@123' },
   superadmin: { email: 'superadmin@staydesk.in', password: 'SuperAdmin@123' },
 };
@@ -43,7 +44,7 @@ const routeFor = (role: PublicRole, mode: AccountScreenMode) => {
   return mode === 'sign-up' ? '/tenantsignup' : '/tenant/sign-in';
 };
 
-const authRoleFor = (role: PublicRole): UserRole => role === 'admin' ? 'owner' : role;
+const authRoleFor = (role: PublicRole): UserRole => role;
 
 const normalizePath = (pathname: string) => pathname.replace(/\/+$/, '').toLowerCase() || '/';
 
@@ -1028,6 +1029,7 @@ function SignupPage({
 }) {
   const { showToast } = useToast();
   const [notice, setNotice] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [missingConsents, setMissingConsents] = useState<string[]>([]);
   const [activePolicy, setActivePolicy] = useState<'terms' | 'privacy' | null>(null);
   const [showAgreementAlert, setShowAgreementAlert] = useState(false);
@@ -1040,7 +1042,7 @@ function SignupPage({
       : 'Create your Tenant account';
   const Icon = isSuperAdmin ? Building2 : isAdmin ? UserCog : UserRoundCheck;
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
     const requiredFields = Array.from(
@@ -1073,9 +1075,29 @@ function SignupPage({
       showToast('The passwords do not match.', 'error');
       return;
     }
-    setNotice(role === 'admin'
-      ? 'Your details passed validation. Admin approval is not connected yet, so no access request has been sent.'
-      : 'Your details passed validation. Registration is not connected yet, so no request has been sent.');
+
+    if (isAdmin) {
+      setSubmitting(true);
+      try {
+        const res = await api.submitAdminSignupRequest({
+          name: String(data.get('fullName') || ''),
+          email: String(data.get('email') || ''),
+          phone: String(data.get('mobileNumber') || ''),
+          password,
+          requestedPropertyId: String(data.get('propertyId') || ''),
+        });
+        form.reset();
+        setNotice(res.message || 'Your Admin access request was submitted to Super Admin for review.');
+        showToast('Admin access request sent for Super Admin approval!');
+      } catch (err: any) {
+        showToast(err.message || 'Failed to submit admin access request.', 'error');
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
+    setNotice('Your details passed validation. Registration is not connected yet, so no request has been sent.');
     showToast('Form validated. Registration is not connected yet.', 'info');
   };
 
@@ -1338,17 +1360,26 @@ function SignupPage({
           <div className="border-t border-slate-100 pt-5">
             <button
               type="submit"
-              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-3 text-sm font-extrabold text-white shadow-lg shadow-brand-600/25 transition hover:bg-brand-700 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30"
+              disabled={submitting}
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-3 text-sm font-extrabold text-white shadow-lg shadow-brand-600/25 transition hover:bg-brand-700 active:scale-[0.99] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30"
             >
-              {isSuperAdmin
-                ? 'Create Super Admin Account'
-                : isAdmin
-                  ? 'Submit Admin Access Request'
-                  : 'Create Account'}
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              {submitting ? (
+                <ButtonSpinner label="Submitting request..." />
+              ) : (
+                <>
+                  {isSuperAdmin
+                    ? 'Create Super Admin Account'
+                    : isAdmin
+                      ? 'Submit Admin Access Request'
+                      : 'Create Account'}
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </>
+              )}
             </button>
             <p className="mt-3 text-center text-[10px] leading-relaxed text-slate-400">
-              Your information is validated in this form. Account registration is not connected yet.
+              {isAdmin
+                ? 'Requests are sent directly to your Super Admin for property assignment and approval.'
+                : 'Your information is validated in this form. Account registration is not connected yet.'}
             </p>
             <p className="mt-4 text-center text-xs text-slate-500">
               Already have an account?{' '}
@@ -1388,7 +1419,7 @@ export const SignIn: React.FC = () => {
   if (pathname === '/tenant/sign-in') return <SignInForm role="tenant" navigate={navigate} />;
   if (pathname === '/super-admin/sign-in') return <SignInForm role="superadmin" navigate={navigate} />;
   if (pathname === '/adminsignup') return <SignupPage role="admin" navigate={navigate} />;
-  if (pathname === '/superadminsignup' || pathname === '/ownersignup') return <SignupPage role="superadmin" navigate={navigate} />;
+  if (pathname === '/superadminsignup') return <SignupPage role="superadmin" navigate={navigate} />;
   if (pathname === '/tenantsignup') return <SignupPage role="tenant" navigate={navigate} />;
   return <LandingPage navigate={navigate} />;
 };

@@ -1,35 +1,44 @@
 import React, { useState } from 'react';
 import { Property } from '../../types';
 import { api } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../components/Toast';
 import { ButtonSpinner } from '../../components/LoadingStates';
-import { Download, ShieldCheck, Database, HardDriveDownload } from 'lucide-react';
+import { ShieldCheck, Database, HardDriveDownload, Lock } from 'lucide-react';
 
 interface BackupViewProps {
   property: Property;
 }
 
 export const BackupView: React.FC<BackupViewProps> = ({ property }) => {
+  const { user } = useAuth();
   const { showToast } = useToast();
   const [exporting, setExporting] = useState(false);
 
-  const handleExport = () => {
+  const canExportBackup =
+    user?.role === 'superadmin' || user?.permissions?.canExportBackup !== false;
+
+  const handleExport = async () => {
+    if (!canExportBackup) {
+      showToast('Backup export is restricted by your Super Admin.', 'error');
+      return;
+    }
     setExporting(true);
     try {
-      const url = api.getBackupExportUrl(property.id);
-      // Use an anchor element for download — works in browser AND Capacitor WebView.
-      // window.open() is blocked in some Capacitor configurations.
+      const blob = await api.downloadBackupExport(property.id);
+      const blobUrl = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url;
+      a.href = blobUrl;
       a.download = `staydesk-backup-${property.id}-${Date.now()}.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
       showToast('Export downloaded successfully!');
     } catch (err: any) {
       showToast(err.message, 'error');
     } finally {
-      setTimeout(() => setExporting(false), 1200);
+      setExporting(false);
     }
   };
 
@@ -65,14 +74,26 @@ export const BackupView: React.FC<BackupViewProps> = ({ property }) => {
           </p>
         </div>
 
+        {!canExportBackup && (
+          <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold flex items-center gap-2">
+            <Lock className="w-4 h-4 shrink-0" />
+            <span>Backup export permission is disabled for this Admin account by Super Admin.</span>
+          </div>
+        )}
+
         <div className="pt-1">
           <button
             onClick={handleExport}
-            disabled={exporting}
-            className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md transition active:scale-95 disabled:opacity-60"
+            disabled={exporting || !canExportBackup}
+            className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {exporting ? (
               <ButtonSpinner label="Generating Backup Archive..." />
+            ) : !canExportBackup ? (
+              <>
+                <Lock className="w-4 h-4" />
+                <span>Export Restricted by Super Admin</span>
+              </>
             ) : (
               <>
                 <HardDriveDownload className="w-4 h-4" />

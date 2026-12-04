@@ -14,7 +14,7 @@ StayDesk has been completely modernized from a static prototype to a production-
 │   ├── context/            # Global Auth & Multi-Property Context
 │   ├── pages/
 │   │   ├── SignIn.tsx      # Role-based account selection, sign-in, and signup screens
-│   │   ├── owner/          # Owner Management Suite (Dashboard, Rooms, Tenants, Rent, Reminders, Expenses, Complaints, Notices, Backup)
+│   │   ├── admin/          # Admin Management Suite (Dashboard, Rooms, Tenants, Rent, Reminders, Expenses, Complaints, Notices, Backup)
 │   │   ├── tenant/         # Resident Tenant Portal (My Stay, Rent status, Roommate directory with privacy consent, Receipts, Maintenance)
 │   │   └── superadmin/     # Super Admin Platform Console (Properties, Admins, Ecosystem metrics, Security audit logs)
 │   ├── services/api.ts     # Type-safe API client with JWT Bearer auth
@@ -32,13 +32,13 @@ StayDesk has been completely modernized from a static prototype to a production-
 ## Production Security & Capabilities
 
 1. **Role-Based Access Control (RBAC)**:
-   - **Super Admin**: Platform-wide metrics, manage and create properties, assign owners, audit log stream.
-   - **Owner / Admin**: Multi-property switcher (`property_id` isolation), occupancy analytics, visual room & bed matrix, tenant check-in/check-out with bed freeing, monthly rent billing ledger, partial payments, instant PDF/printable receipts, WhatsApp rent reminders, expense tracking, net cash flow, maintenance tickets, and announcements.
+   - **Super Admin**: Platform-wide metrics, manage and create properties, assign admins, audit log stream.
+   - **Admin**: Multi-property switcher (`property_id` isolation), occupancy analytics, visual room & bed matrix, tenant check-in/check-out with bed freeing, monthly rent billing ledger, partial payments, instant PDF/printable receipts, WhatsApp rent reminders, expense tracking, net cash flow, maintenance tickets, and announcements.
    - **Resident Tenant**: Personal stay summary, monthly rent status, simulated UPI QR code payment, privacy-protected roommate view (phone number strictly hidden unless sharing consent is recorded), payment ledger with receipt reprint, maintenance ticket submission, PG notices.
 
 2. **Multi-Property Isolation**:
    - Single admin account can manage multiple PG branches (e.g. *Demo Property* and *Katpadi Residency*).
-   - Every database query strictly validates the owner's assigned properties.
+   - Every database query strictly validates the admin's assigned properties.
 
 3. **Room & Bed Integrity**:
    - Dynamic bed capacity validation prevents over-allocation and duplicate bed assignments.
@@ -54,11 +54,11 @@ StayDesk has been completely modernized from a static prototype to a production-
 
 | Role | Email | Password | Scope |
 |---|---|---|---|
-| **Owner** | `owner@staydesk.in` | `Owner@123` | Multi-PG Management (*Demo Property* & *Katpadi*) |
+| **Admin** | `admin@staydesk.in` | `Admin@123` | Multi-PG Management (*Demo Property* & *Katpadi*) |
 | **Resident Tenant** | `arun@staydesk.in` | `Tenant@123` | Room 101, Bed A (*Demo Property*) |
 | **Super Admin** | `superadmin@staydesk.in` | `SuperAdmin@123` | Platform Overview & Property Creation |
 
-The public account screens use `/admin/sign-in`, `/tenant/sign-in`, `/super-admin/sign-in`, `/ownersignup`, and `/tenantsignup`. Signup forms currently validate in the browser only; they do not create accounts or send approval requests.
+The public account screens use `/admin/sign-in`, `/tenant/sign-in`, `/super-admin/sign-in`, `/adminsignup`, `/superadminsignup`, and `/tenantsignup`. Signup forms currently validate in the browser only; they do not create accounts or send approval requests.
 
 ---
 
@@ -87,7 +87,7 @@ Starts the Express server on port 5000, serving the REST API and the production 
 
 ## Verification & Acceptance Checklist
 
-- [x] Secure owner and tenant authentication with JWT and bcrypt password hashing.
+- [x] Secure admin and tenant authentication with JWT and bcrypt password hashing.
 - [x] Multi-property data isolation enforced on every query.
 - [x] Room capacity validation and prevention of duplicate bed assignments.
 - [x] Monthly rent ledger with partial payments and outstanding balance calculation.

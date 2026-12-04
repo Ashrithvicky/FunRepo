@@ -1,14 +1,14 @@
 import React from 'react';
 import { LayoutDashboard, BedDouble, Users, IndianRupee, Wrench } from 'lucide-react';
-import { OwnerTab } from '../types';
+import { AdminTab } from '../types';
 
 interface MobileNavProps {
-  currentTab: OwnerTab;
-  onTabChange: (tab: OwnerTab) => void;
+  currentTab: AdminTab;
+  onTabChange: (tab: AdminTab) => void;
 }
 
 export const MobileNav: React.FC<MobileNavProps> = ({ currentTab, onTabChange }) => {
-  const quickTabs: { id: OwnerTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  const quickTabs: { id: AdminTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'rooms', label: 'Rooms', icon: BedDouble },
     { id: 'tenants', label: 'Tenants', icon: Users },

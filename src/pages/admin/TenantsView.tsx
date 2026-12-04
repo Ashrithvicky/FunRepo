@@ -98,9 +98,9 @@ export const TenantsView: React.FC<TenantsViewProps> = ({
         </div>
         <button
           onClick={onOpenAddTenant}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-sm transition active:scale-95 shrink-0 whitespace-nowrap"
+          className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-sm transition active:scale-95 shrink-0 whitespace-nowrap"
         >
-          <Plus className="w-4 h-4" />
+          <Plus className="w-3.5 h-3.5" />
           <span>Check-In Tenant</span>
         </button>
       </div>

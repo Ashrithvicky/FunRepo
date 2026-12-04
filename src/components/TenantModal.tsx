@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, UserPlus, UserCheck } from 'lucide-react';
 import { useToast } from './Toast';
+import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { Room, Tenant } from '../types';
 import { EMAIL_PATTERN, isValidEmail, isValidIndianPhone } from '../utils/validation';
@@ -26,7 +27,9 @@ export const TenantModal: React.FC<TenantModalProps> = ({
   onClose,
   onSuccess,
 }) => {
+  const { user } = useAuth();
   const { showToast } = useToast();
+  const canEditRentDeposit = user?.role === 'superadmin' || user?.permissions?.canEditRentDeposit !== false;
   const [loading, setLoading] = useState(false);
   const [phoneFormatInvalid, setPhoneFormatInvalid] = useState(false);
   const [emailFormatInvalid, setEmailFormatInvalid] = useState(false);
@@ -310,10 +313,16 @@ export const TenantModal: React.FC<TenantModalProps> = ({
                 min="0"
                 step="100"
                 required
-                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-brand-500"
+                disabled={!canEditRentDeposit}
+                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-brand-500 disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
                 value={form.rent}
                 onChange={(e) => setForm({ ...form, rent: e.target.value })}
               />
+              {!canEditRentDeposit && (
+                <p className="text-[10px] text-amber-700 font-semibold mt-1">
+                  Locked by Super Admin permission settings.
+                </p>
+              )}
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
@@ -324,10 +333,16 @@ export const TenantModal: React.FC<TenantModalProps> = ({
                 min="0"
                 step="500"
                 required
-                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-brand-500"
+                disabled={!canEditRentDeposit}
+                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-brand-500 disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
                 value={form.deposit}
                 onChange={(e) => setForm({ ...form, deposit: e.target.value })}
               />
+              {!canEditRentDeposit && (
+                <p className="text-[10px] text-amber-700 font-semibold mt-1">
+                  Locked by Super Admin permission settings.
+                </p>
+              )}
             </div>
           </div>
 

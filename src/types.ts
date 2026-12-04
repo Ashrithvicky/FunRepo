@@ -1,6 +1,12 @@
-export type UserRole = 'superadmin' | 'owner' | 'tenant';
+export type UserRole = 'superadmin' | 'admin' | 'tenant';
 
-export type OwnerTab =
+export interface AdminPermissions {
+  canEditRentDeposit: boolean;
+  canDeleteRecords: boolean;
+  canExportBackup: boolean;
+}
+
+export type AdminTab =
   | 'dashboard'
   | 'rooms'
   | 'tenants'
@@ -19,6 +25,8 @@ export interface User {
   phone?: string;
   tenantId?: number;
   propertyIds?: number[];
+  is_active?: boolean;
+  permissions?: AdminPermissions;
 }
 
 export interface Property {
@@ -26,12 +34,47 @@ export interface Property {
   name: string;
   address?: string;
   city?: string;
-  owner_id?: number;
-  owner_name?: string;
-  owner_email?: string;
+  phone?: string;
+  email?: string;
+  upi_id?: string;
+  bank_account_name?: string;
+  bank_account_number?: string;
+  bank_ifsc?: string;
+  status?: 'active' | 'archived';
+  admin_id?: number | null;
+  admin_name?: string;
+  admin_email?: string;
+  admin_active?: number;
   room_count?: number;
   active_tenants?: number;
   created_at?: string;
+}
+
+export interface AdminAccount {
+  id: number;
+  name: string;
+  email: string;
+  phone?: string;
+  is_active: boolean;
+  permissions: AdminPermissions;
+  assigned_property_id: number | null;
+  assigned_property_name: string | null;
+  assigned_property_status: 'active' | 'archived' | null;
+  created_at: string;
+}
+
+export interface AdminSignupRequest {
+  id: number;
+  name: string;
+  email: string;
+  phone: string;
+  requested_property_id?: string | null;
+  status: 'pending' | 'approved' | 'rejected';
+  reviewer_note?: string | null;
+  assigned_property_id?: number | null;
+  assigned_property_name?: string | null;
+  created_at: string;
+  reviewed_at?: string | null;
 }
 
 export interface Bed {
@@ -178,16 +221,4 @@ export interface StayRequest {
   admin_remark?: string;
   created_at: string;
   updated_at?: string;
-}
-
-export interface AuditLog {
-  id: number;
-  user_id?: number;
-  user_name?: string;
-  user_email?: string;
-  user_role?: string;
-  action: string;
-  details?: string;
-  ip?: string;
-  created_at: string;
 }

@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
+import bcrypt from 'bcryptjs';
 
 const dataDir = path.resolve(process.cwd(), 'data');
 if (!fs.existsSync(dataDir)) {
@@ -21,8 +22,11 @@ export function initDb() {
       name TEXT NOT NULL,
       email TEXT UNIQUE NOT NULL,
       password_hash TEXT NOT NULL,
-      role TEXT NOT NULL CHECK(role IN ('superadmin', 'owner', 'tenant')),
+      role TEXT NOT NULL CHECK(role IN ('superadmin', 'admin', 'tenant')),
       phone TEXT,
+      is_active INTEGER NOT NULL DEFAULT 1,
+      token_version INTEGER NOT NULL DEFAULT 1,
+      permissions TEXT,
       created_at TEXT NOT NULL
     );
 
@@ -31,9 +35,16 @@ export function initDb() {
       name TEXT NOT NULL,
       address TEXT,
       city TEXT,
-      owner_id INTEGER NOT NULL,
+      phone TEXT,
+      email TEXT,
+      upi_id TEXT,
+      bank_account_name TEXT,
+      bank_account_number TEXT,
+      bank_ifsc TEXT,
+      status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active', 'archived')),
+      admin_id INTEGER,
       created_at TEXT NOT NULL,
-      FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
+      FOREIGN KEY (admin_id) REFERENCES users(id) ON DELETE SET NULL
     );
 
     CREATE TABLE IF NOT EXISTS rooms (
@@ -154,6 +165,21 @@ export function initDb() {
       FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
     );
 
+    CREATE TABLE IF NOT EXISTS admin_signup_requests (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      email TEXT UNIQUE NOT NULL,
+      phone TEXT NOT NULL,
+      password_hash TEXT NOT NULL,
+      requested_property_id TEXT,
+      status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'approved', 'rejected')),
+      reviewer_note TEXT,
+      assigned_property_id INTEGER,
+      created_at TEXT NOT NULL,
+      reviewed_at TEXT,
+      FOREIGN KEY (assigned_property_id) REFERENCES properties(id) ON DELETE SET NULL
+    );
+
     CREATE TABLE IF NOT EXISTS audit_logs (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id INTEGER,
@@ -175,7 +201,95 @@ export function initDb() {
     CREATE INDEX IF NOT EXISTS idx_stay_requests_property ON stay_requests(property_id);
   `);
 
+  migrateOwnerRoleToAdmin();
   migratePropertiesWithoutCode();
+  migratePortfolioAndAdminGovernance();
+}
+
+function migrateOwnerRoleToAdmin() {
+  const usersTableRow = db
+    .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'users'")
+    .get() as { sql?: string } | undefined;
+  const hasOwnerRoleCheck = Boolean(usersTableRow?.sql && usersTableRow.sql.includes("'owner'"));
+
+  const propColumns = db.prepare('PRAGMA table_info(properties)').all() as { name: string }[];
+  const hasOwnerIdCol =
+    propColumns.some((column) => column.name === 'owner_id') &&
+    !propColumns.some((column) => column.name === 'admin_id');
+
+  if (!hasOwnerRoleCheck && !hasOwnerIdCol) return;
+
+  db.exec('PRAGMA foreign_keys = OFF;');
+  try {
+    db.exec('BEGIN IMMEDIATE;');
+
+    if (hasOwnerRoleCheck) {
+      db.exec(`
+        CREATE TABLE users_replacement (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          name TEXT NOT NULL,
+          email TEXT UNIQUE NOT NULL,
+          password_hash TEXT NOT NULL,
+          role TEXT NOT NULL CHECK(role IN ('superadmin', 'admin', 'tenant')),
+          phone TEXT,
+          created_at TEXT NOT NULL
+        );
+
+        INSERT INTO users_replacement (id, name, email, password_hash, role, phone, created_at)
+        SELECT
+          id,
+          name,
+          email,
+          password_hash,
+          CASE WHEN role = 'owner' THEN 'admin' ELSE role END,
+          phone,
+          created_at
+        FROM users;
+
+        DROP TABLE users;
+        ALTER TABLE users_replacement RENAME TO users;
+      `);
+
+      const existingAdminDemo = db.prepare('SELECT id FROM users WHERE email = ?').get('admin@staydesk.in');
+      if (!existingAdminDemo) {
+        const adminHash = bcrypt.hashSync('Admin@123', 10);
+        db.prepare('UPDATE users SET email = ?, password_hash = ? WHERE email = ?')
+          .run('admin@staydesk.in', adminHash, 'owner@staydesk.in');
+      }
+    }
+
+    if (hasOwnerIdCol) {
+      db.exec(`
+        CREATE TABLE properties_replacement (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          name TEXT NOT NULL,
+          address TEXT,
+          city TEXT,
+          admin_id INTEGER NOT NULL,
+          created_at TEXT NOT NULL,
+          FOREIGN KEY (admin_id) REFERENCES users(id) ON DELETE CASCADE
+        );
+
+        INSERT INTO properties_replacement (id, name, address, city, admin_id, created_at)
+        SELECT id, name, address, city, owner_id, created_at FROM properties;
+
+        DROP TABLE properties;
+        ALTER TABLE properties_replacement RENAME TO properties;
+      `);
+    }
+
+    db.exec('COMMIT;');
+  } catch (error) {
+    db.exec('ROLLBACK;');
+    throw error;
+  } finally {
+    db.exec('PRAGMA foreign_keys = ON;');
+  }
+
+  const violations = db.prepare('PRAGMA foreign_key_check').all();
+  if (violations.length > 0) {
+    throw new Error('Admin role schema migration left foreign-key violations.');
+  }
 }
 
 function migratePropertiesWithoutCode() {
@@ -191,18 +305,18 @@ function migratePropertiesWithoutCode() {
         name TEXT NOT NULL,
         address TEXT,
         city TEXT,
-        owner_id INTEGER NOT NULL,
+        admin_id INTEGER NOT NULL,
         created_at TEXT NOT NULL,
-        FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
+        FOREIGN KEY (admin_id) REFERENCES users(id) ON DELETE CASCADE
       );
 
-      INSERT INTO properties_replacement (id, name, address, city, owner_id, created_at)
+      INSERT INTO properties_replacement (id, name, address, city, admin_id, created_at)
       SELECT
         id,
         CASE WHEN name = 'StayDesk Main Street PG' THEN 'Demo Property' ELSE name END,
         address,
         city,
-        owner_id,
+        admin_id,
         created_at
       FROM properties;
 
@@ -220,6 +334,114 @@ function migratePropertiesWithoutCode() {
   const violations = db.prepare('PRAGMA foreign_key_check').all();
   if (violations.length > 0) {
     throw new Error('Property schema migration left foreign-key violations.');
+  }
+}
+
+function migratePortfolioAndAdminGovernance() {
+  const userCols = db.prepare('PRAGMA table_info(users)').all() as { name: string }[];
+  if (!userCols.some((c) => c.name === 'is_active')) {
+    db.exec('ALTER TABLE users ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1;');
+  }
+  if (!userCols.some((c) => c.name === 'token_version')) {
+    db.exec('ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 1;');
+  }
+  if (!userCols.some((c) => c.name === 'permissions')) {
+    db.exec('ALTER TABLE users ADD COLUMN permissions TEXT;');
+  }
+
+  const propTableRow = db
+    .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'properties'")
+    .get() as { sql?: string } | undefined;
+  const propCols = db.prepare('PRAGMA table_info(properties)').all() as { name: string }[];
+  const needsPropertyRebuild = Boolean(
+    propTableRow?.sql &&
+      (propTableRow.sql.includes('ON DELETE CASCADE') ||
+        propTableRow.sql.includes('admin_id INTEGER NOT NULL') ||
+        !propCols.some((c) => c.name === 'status') ||
+        !propCols.some((c) => c.name === 'upi_id'))
+  );
+
+  if (needsPropertyRebuild) {
+    const hasPhone = propCols.some((c) => c.name === 'phone');
+    const hasEmail = propCols.some((c) => c.name === 'email');
+    const hasUpi = propCols.some((c) => c.name === 'upi_id');
+    const hasBankName = propCols.some((c) => c.name === 'bank_account_name');
+    const hasBankNum = propCols.some((c) => c.name === 'bank_account_number');
+    const hasBankIfsc = propCols.some((c) => c.name === 'bank_ifsc');
+    const hasStatus = propCols.some((c) => c.name === 'status');
+
+    db.exec('PRAGMA foreign_keys = OFF;');
+    try {
+      db.exec('BEGIN IMMEDIATE;');
+      db.exec(`
+        CREATE TABLE properties_replacement (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          name TEXT NOT NULL,
+          address TEXT,
+          city TEXT,
+          phone TEXT,
+          email TEXT,
+          upi_id TEXT,
+          bank_account_name TEXT,
+          bank_account_number TEXT,
+          bank_ifsc TEXT,
+          status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active', 'archived')),
+          admin_id INTEGER,
+          created_at TEXT NOT NULL,
+          FOREIGN KEY (admin_id) REFERENCES users(id) ON DELETE SET NULL
+        );
+
+        INSERT INTO properties_replacement (
+          id, name, address, city, phone, email, upi_id,
+          bank_account_name, bank_account_number, bank_ifsc, status, admin_id, created_at
+        )
+        SELECT
+          id,
+          name,
+          address,
+          city,
+          ${hasPhone ? 'phone' : 'NULL'},
+          ${hasEmail ? 'email' : 'NULL'},
+          ${hasUpi ? 'upi_id' : 'NULL'},
+          ${hasBankName ? 'bank_account_name' : 'NULL'},
+          ${hasBankNum ? 'bank_account_number' : 'NULL'},
+          ${hasBankIfsc ? 'bank_ifsc' : 'NULL'},
+          ${hasStatus ? "COALESCE(status, 'active')" : "'active'"},
+          admin_id,
+          created_at
+        FROM properties;
+
+        DROP TABLE properties;
+        ALTER TABLE properties_replacement RENAME TO properties;
+      `);
+
+      // Enforce 1-to-1 Admin -> Property invariant for existing rows:
+      // Keep the lowest property id for each admin_id and unassign extra properties.
+      const props = db.prepare('SELECT id, admin_id FROM properties WHERE admin_id IS NOT NULL ORDER BY id ASC').all() as {
+        id: number;
+        admin_id: number;
+      }[];
+      const seenAdmins = new Set<number>();
+      for (const prop of props) {
+        if (seenAdmins.has(prop.admin_id)) {
+          db.prepare('UPDATE properties SET admin_id = NULL WHERE id = ?').run(prop.id);
+        } else {
+          seenAdmins.add(prop.admin_id);
+        }
+      }
+
+      db.exec('COMMIT;');
+    } catch (error) {
+      db.exec('ROLLBACK;');
+      throw error;
+    } finally {
+      db.exec('PRAGMA foreign_keys = ON;');
+    }
+
+    const violations = db.prepare('PRAGMA foreign_key_check').all();
+    if (violations.length > 0) {
+      throw new Error('Portfolio property migration left foreign-key violations.');
+    }
   }
 }
 

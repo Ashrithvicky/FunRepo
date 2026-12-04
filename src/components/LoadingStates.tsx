@@ -381,40 +381,6 @@ export const TenantPortalSkeleton: React.FC = () => (
   </div>
 );
 
-/**
- * SuperAdmin skeleton (mobile-only layout).
- */
-export const SuperAdminSkeleton: React.FC = () => (
-  <div
-    role="status"
-    aria-busy="true"
-    aria-label="Loading platform administrator dashboard..."
-    className="max-w-lg mx-auto space-y-4 pb-12"
-  >
-    {/* Header Banner */}
-    <div className="bg-gradient-to-r from-purple-950 via-purple-900 to-slate-900 rounded-3xl p-4 text-white shadow-xl space-y-3">
-      <div className="h-4 w-32 rounded-full bg-purple-800/60 motion-safe:animate-pulse" />
-      <div className="h-6 w-52 rounded-xl bg-purple-800/40 motion-safe:animate-pulse" />
-      <div className="h-9 w-40 rounded-xl bg-purple-500/30 motion-safe:animate-pulse" />
-    </div>
-
-    {/* Platform Metric Cards */}
-    <div className="grid grid-cols-2 gap-2.5">
-      {Array.from({ length: 4 }).map((_, i) => (
-        <StatCardSkeleton key={i} />
-      ))}
-    </div>
-
-    {/* Properties Cards Skeleton */}
-    <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-4 space-y-3">
-      <SkeletonBox className="h-4 w-36" />
-      {Array.from({ length: 3 }).map((_, i) => (
-        <CardSkeleton key={i} className="p-3.5" />
-      ))}
-    </div>
-  </div>
-);
-
 // ---------------------------------------------------------------------------
 // Spinners
 // ---------------------------------------------------------------------------
