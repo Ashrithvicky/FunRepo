@@ -29,8 +29,8 @@ export const App: React.FC = () => {
   // Tenant Resident Portal View (Profile creation placeholder on sign-in)
   if (user.role === 'tenant') {
     return (
-      <div className="min-h-screen bg-slate-100 flex justify-center">
-        <div className="w-full max-w-lg min-h-screen bg-slate-50 flex flex-col relative shadow-sm">
+      <div className="min-h-dvh bg-slate-100 flex justify-center">
+        <div className="w-full max-w-lg min-h-dvh bg-slate-50 flex flex-col relative shadow-sm">
           <Navbar />
           <main className="flex-1 p-3 pb-[calc(5.25rem+env(safe-area-inset-bottom))]">
             {!tenantProfileCompleted ? (

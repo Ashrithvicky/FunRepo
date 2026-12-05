@@ -457,7 +457,7 @@ export const AppInitSkeleton: React.FC = () => (
     role="status"
     aria-busy="true"
     aria-label="Initializing StayDesk..."
-    className="min-h-screen bg-slate-900 flex flex-col items-center justify-center text-white px-4"
+    className="min-h-dvh bg-slate-900 flex flex-col items-center justify-center text-white px-4"
   >
     <div
       aria-hidden="true"

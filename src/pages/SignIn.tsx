@@ -59,7 +59,7 @@ const roleDetails: Record<PublicRole, {
     title: 'Admin',
     cardTitle: 'Admin',
     signInTitle: 'Sign in to your admin account',
-    description: 'Manages assigned properties with defined permission.',
+    description: 'Manages assigned PG rooms, tenants, and rent collections.',
     Icon: UserCog,
   },
   tenant: {
@@ -87,13 +87,15 @@ function AuthShell({
   navigate?: (path: string) => void;
 }) {
   return (
-    <div className="relative flex min-h-screen flex-col overflow-hidden bg-gradient-to-br from-slate-900 via-slate-900 to-brand-950 px-3.5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] text-white selection:bg-brand-500 selection:text-white">
-      <div aria-hidden="true" className="pointer-events-none absolute -right-32 -top-40 h-96 w-96 rounded-full bg-brand-600/15 blur-3xl" />
-      <div aria-hidden="true" className="pointer-events-none absolute -bottom-48 -left-36 h-96 w-96 rounded-full bg-brand-400/10 blur-3xl" />
-      <main className={'relative z-10 mx-auto flex w-full flex-1 flex-col justify-center py-2 ' + width}>
+    <div className="relative flex min-h-dvh flex-col items-center bg-gradient-to-br from-slate-900 via-slate-900 to-brand-950 px-3.5 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] text-white selection:bg-brand-500 selection:text-white">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute -right-32 -top-40 h-96 w-96 rounded-full bg-brand-600/15 blur-3xl" />
+        <div className="absolute -bottom-48 -left-36 h-96 w-96 rounded-full bg-brand-400/10 blur-3xl" />
+      </div>
+      <main className={'relative z-10 mx-auto flex w-full flex-1 flex-col justify-center py-1 ' + width}>
         {children}
       </main>
-      <footer className="relative z-10 mx-auto w-full max-w-lg pt-2 text-center text-[11px] font-medium text-slate-400">
+      <footer className="relative z-10 mx-auto w-full max-w-lg pt-1.5 text-center text-[11px] font-medium text-slate-400 shrink-0">
         A Product From PinnacleStride
       </footer>
     </div>
@@ -121,18 +123,18 @@ function LandingPage({ navigate }: { navigate: (path: string) => void }) {
   return (
     <AuthShell width="max-w-lg" navigate={navigate}>
       {/* Top Welcome Banner */}
-      <div className="mx-auto mb-12 max-w-lg text-center">
-        <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-white">
+      <div className="mx-auto mb-5 sm:mb-8 max-w-lg text-center">
+        <h1 className="text-xl sm:text-2xl font-extrabold leading-tight tracking-tight text-white">
           Welcome to StayDesk
         </h1>
-        <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-brand-300/20 bg-brand-500/10 px-3 py-1.5 text-[10px] font-bold tracking-wide text-brand-200">
-          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+        <div className="mt-2 sm:mt-3 inline-flex items-center gap-1.5 sm:gap-2 rounded-2xl sm:rounded-full border border-brand-300/20 bg-brand-500/10 px-3 py-1 sm:py-1.5 text-[10px] font-bold tracking-wide text-brand-200">
+          <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           Simplifying Accommodation. Empowering Smarter Living
         </div>
       </div>
 
       {/* Role Selector Sheet */}
-      <section aria-labelledby="choose-account-heading" className="rounded-3xl border border-white/70 bg-white p-4 text-slate-900 shadow-2xl shadow-slate-950/30 space-y-3.5">
+      <section aria-labelledby="choose-account-heading" className="rounded-3xl border border-white/70 bg-white p-3.5 sm:p-4 text-slate-900 shadow-2xl shadow-slate-950/30 space-y-3 sm:space-y-3.5">
         <div>
           <h2 id="choose-account-heading" className="text-base font-extrabold tracking-tight">
             Choose your account
@@ -155,7 +157,7 @@ function LandingPage({ navigate }: { navigate: (path: string) => void }) {
                 role="tab"
                 aria-selected={isSelected}
                 onClick={() => setSelectedRole(role)}
-                className={`flex flex-col items-center justify-center rounded-2xl border p-2.5 text-center transition active:scale-[0.97] min-h-[86px] ${
+                className={`flex flex-col items-center justify-center rounded-2xl border p-2 sm:p-2.5 text-center transition active:scale-[0.97] min-h-[78px] sm:min-h-[86px] ${
                   isSelected
                     ? 'border-brand-600 bg-brand-50/90 ring-2 ring-brand-500/20 shadow-sm'
                     : 'border-slate-200 bg-slate-50/60 hover:bg-slate-100/80'
@@ -177,7 +179,7 @@ function LandingPage({ navigate }: { navigate: (path: string) => void }) {
                 >
                   {item.cardTitle}
                 </span>
-                <span className="mt-0.5 text-[9px] font-semibold text-slate-500 whitespace-nowrap">
+                <span className="mt-0.5 text-[9px] font-semibold leading-tight text-slate-500">
                   {roleShortTag[role]}
                 </span>
               </button>
@@ -186,7 +188,7 @@ function LandingPage({ navigate }: { navigate: (path: string) => void }) {
         </div>
 
         {/* Selected Role Actions */}
-        <div className="rounded-2xl border border-slate-200/80 bg-slate-50/80 p-3.5 space-y-3">
+        <div className="rounded-2xl border border-slate-200/80 bg-slate-50/80 p-3 sm:p-3.5 space-y-2.5 sm:space-y-3">
           <div className="flex items-start gap-2.5">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-700">
               <SelectedIcon className="h-4 w-4" aria-hidden="true" />
@@ -201,14 +203,14 @@ function LandingPage({ navigate }: { navigate: (path: string) => void }) {
             <a
               href={routeFor(selectedRole, 'sign-in')}
               onClick={(event) => navigateLink(event, navigate, routeFor(selectedRole, 'sign-in'))}
-              className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white shadow-md shadow-brand-600/20 transition hover:bg-brand-700 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30"
+              className="inline-flex min-h-[42px] sm:min-h-[46px] items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2 sm:py-2.5 text-sm font-bold text-white shadow-md shadow-brand-600/20 transition hover:bg-brand-700 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30"
             >
               Sign in as {detail.cardTitle} <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </a>
             <a
               href={routeFor(selectedRole, 'sign-up')}
               onClick={(event) => navigateLink(event, navigate, routeFor(selectedRole, 'sign-up'))}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 transition hover:border-brand-200 hover:bg-brand-50/60 hover:text-brand-800 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20"
+              className="inline-flex min-h-[40px] sm:min-h-[44px] items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 transition hover:border-brand-200 hover:bg-brand-50/60 hover:text-brand-800 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20"
             >
               Create {detail.cardTitle} account
             </a>
@@ -628,7 +630,7 @@ function GoogleButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="flex min-h-10 w-full items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-800 hover:shadow-md hover:shadow-brand-600/10 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20"
+      className="flex min-h-9 sm:min-h-10 w-full items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-bold text-slate-700 transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-800 hover:shadow-md hover:shadow-brand-600/10 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20"
     >
       <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded-full border border-slate-200 text-[12px] font-extrabold text-brand-600">G</span>
       Sign in with Google
@@ -641,7 +643,7 @@ function BackToAccounts({ navigate }: { navigate: (path: string) => void }) {
     <button
       type="button"
       onClick={() => navigate('/')}
-      className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-sm font-bold text-white transition hover:border-brand-400 hover:bg-brand-600 hover:text-white hover:shadow-lg hover:shadow-brand-600/20 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-400/30"
+      className="inline-flex min-h-9 sm:min-h-10 items-center gap-1.5 sm:gap-2 rounded-xl border border-white/15 bg-white/5 px-3 sm:px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm font-bold text-white transition hover:border-brand-400 hover:bg-brand-600 hover:text-white hover:shadow-lg hover:shadow-brand-600/20 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-400/30"
     >
       <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back
     </button>
@@ -694,20 +696,20 @@ function SignInForm({
 
   return (
     <AuthShell width="max-w-md" navigate={navigate}>
-      <div className="mb-4"><BackToAccounts navigate={navigate} /></div>
-      <section aria-labelledby="sign-in-heading" className="rounded-3xl bg-white p-4 text-slate-900 shadow-2xl shadow-slate-950/30 sm:p-5">
-        <div className="mb-3 flex items-start gap-3">
-          <div className="mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+      <div className="mb-2 sm:mb-4"><BackToAccounts navigate={navigate} /></div>
+      <section aria-labelledby="sign-in-heading" className="rounded-3xl bg-white p-3.5 text-slate-900 shadow-2xl shadow-slate-950/30 sm:p-5">
+        <div className="mb-2.5 sm:mb-3 flex items-start gap-2.5 sm:gap-3">
+          <div className="mt-0.5 flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
             <Icon className="h-5 w-5" aria-hidden="true" />
           </div>
-          <div className="min-w-0 pt-0.5">
+          <div className="min-w-0">
             <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-brand-700">{detail.title} account</p>
-            <h1 id="sign-in-heading" className="mt-1 text-xl font-extrabold tracking-tight sm:text-2xl">{detail.signInTitle}</h1>
-            <p className="mt-1 text-xs leading-relaxed text-slate-500">{detail.description}</p>
+            <h1 id="sign-in-heading" className="mt-0.5 text-lg font-extrabold tracking-tight sm:text-2xl">{detail.signInTitle}</h1>
+            <p className="mt-0.5 text-[11px] sm:text-xs leading-snug text-slate-500">{detail.description}</p>
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-2.5" aria-busy={loading}>
+        <form onSubmit={handleSubmit} className="space-y-2 sm:space-y-2.5" aria-busy={loading}>
           <TextField
             id="sign-in-email"
             name="email"
@@ -729,7 +731,7 @@ function SignInForm({
               onChange={(event) => setPassword(event.target.value)}
               autoComplete="current-password"
             />
-            <div className="mt-2 flex justify-end">
+            <div className="mt-1.5 sm:mt-2 flex justify-end">
               <button
                 type="button"
                 onClick={() => setShowForgotPassword(true)}
@@ -743,14 +745,14 @@ function SignInForm({
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-brand-600 px-2 py-2.5 text-[10px] font-extrabold text-white shadow-lg shadow-brand-600/25 transition hover:bg-brand-700 active:scale-[0.99] disabled:cursor-wait disabled:opacity-60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30 sm:gap-2 sm:px-4 sm:text-sm"
+              className="inline-flex min-h-10 sm:min-h-11 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-brand-600 px-2 py-2 sm:py-2.5 text-[10px] font-extrabold text-white shadow-lg shadow-brand-600/25 transition hover:bg-brand-700 active:scale-[0.99] disabled:cursor-wait disabled:opacity-60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30 sm:gap-2 sm:px-4 sm:text-sm"
             >
               {loadingAction === 'sign-in' ? (
                 <ButtonSpinner label="Signing in..." />
               ) : (
                 <>
                   Sign in
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" aria-hidden="true" />
                 </>
               )}
             </button>
@@ -758,14 +760,14 @@ function SignInForm({
               type="button"
               onClick={handleDemoSignIn}
               disabled={loading}
-              className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-brand-200 bg-brand-50 px-2 py-2.5 text-[10px] font-extrabold text-brand-800 transition hover:border-brand-300 hover:bg-brand-100 active:scale-[0.99] disabled:cursor-wait disabled:opacity-60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30 sm:gap-2 sm:px-4 sm:text-sm"
+              className="inline-flex min-h-10 sm:min-h-11 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-brand-200 bg-brand-50 px-2 py-2 sm:py-2.5 text-[10px] font-extrabold text-brand-800 transition hover:border-brand-300 hover:bg-brand-100 active:scale-[0.99] disabled:cursor-wait disabled:opacity-60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30 sm:gap-2 sm:px-4 sm:text-sm"
             >
               {loadingAction === 'demo' ? (
                 <ButtonSpinner label="Opening demo..." />
               ) : (
                 <>
                   Open demo portal
-                  <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <Sparkles className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" aria-hidden="true" />
                 </>
               )}
             </button>
@@ -773,7 +775,7 @@ function SignInForm({
         </form>
 
         <div className="mt-2 border-t border-slate-100 pt-2">
-          <div className="mb-2 flex items-center gap-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">
+          <div className="mb-1.5 sm:mb-2 flex items-center gap-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">
             <span className="h-px flex-1 bg-slate-100" />
             or
             <span className="h-px flex-1 bg-slate-100" />
@@ -781,7 +783,7 @@ function SignInForm({
           <GoogleButton onClick={() => showToast('Google sign-in is not connected yet.', 'info')} />
         </div>
 
-        <p className="mt-3 border-t border-slate-100 pt-3 text-center text-xs text-slate-500">
+        <p className="mt-2.5 sm:mt-3 border-t border-slate-100 pt-2.5 sm:pt-3 text-center text-xs text-slate-500">
           New to StayDesk?{' '}
           <a
             href={routeFor(role, 'sign-up')}

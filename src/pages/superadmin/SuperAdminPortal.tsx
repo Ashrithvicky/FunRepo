@@ -184,8 +184,8 @@ export const SuperAdminPortal: React.FC = () => {
 
   return (
     <>
-      <div className="min-h-screen bg-slate-100 flex justify-center">
-        <div className="w-full max-w-lg min-h-screen bg-slate-50 flex flex-col relative shadow-sm">
+      <div className="min-h-dvh bg-slate-100 flex justify-center">
+        <div className="w-full max-w-lg min-h-dvh bg-slate-50 flex flex-col relative shadow-sm">
           <Navbar />
 
           <main className="flex-1 p-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] space-y-4">
