@@ -17,9 +17,14 @@ import {
 
 // In Capacitor (Android/iOS APK), relative "/api" won't work because
 // the app is loaded from a file:// origin. Set VITE_API_URL to your
-// backend's full URL (e.g. https://your-backend.onrender.com/api).
-// In browser dev mode, falls back to relative "/api" so the Vite proxy works.
-const API_BASE = (import.meta.env.VITE_API_URL as string) || '/api';
+// backend's full URL (e.g. https://your-service.onrender.com/api).
+// When frontend + backend run on the same Render Web Service (or local Vite proxy),
+// default to relative "/api" and ignore any unconfigured placeholder value.
+const rawEnvApiUrl = ((import.meta.env.VITE_API_URL as string) || '').trim().replace(/\/+$/, '');
+const API_BASE =
+  rawEnvApiUrl && !rawEnvApiUrl.includes('your-backend.onrender.com')
+    ? rawEnvApiUrl
+    : '/api';
 
 function getAuthHeader(): Record<string, string> {
   const token = localStorage.getItem('staydesk_token');

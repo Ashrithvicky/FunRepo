@@ -1632,6 +1632,8 @@ if (fs.existsSync(distDir)) {
   app.get('*', (req: Request, res: Response) => {
     if (!req.path.startsWith('/api/')) {
       res.sendFile(path.join(distDir, 'index.html'));
+    } else {
+      res.status(404).json({ error: 'API endpoint not found' });
     }
   });
 }
