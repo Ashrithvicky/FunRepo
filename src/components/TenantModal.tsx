@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, UserPlus, UserCheck } from 'lucide-react';
 import { useToast } from './Toast';
-import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { Room, Tenant } from '../types';
 import { EMAIL_PATTERN, isValidEmail, isValidIndianPhone } from '../utils/validation';
@@ -27,9 +26,7 @@ export const TenantModal: React.FC<TenantModalProps> = ({
   onClose,
   onSuccess,
 }) => {
-  const { user } = useAuth();
   const { showToast } = useToast();
-  const canEditRentDeposit = user?.role === 'superadmin' || user?.permissions?.canEditRentDeposit !== false;
   const [loading, setLoading] = useState(false);
   const [phoneFormatInvalid, setPhoneFormatInvalid] = useState(false);
   const [emailFormatInvalid, setEmailFormatInvalid] = useState(false);
@@ -152,8 +149,8 @@ export const TenantModal: React.FC<TenantModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60">
-      <div className="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 max-w-xl w-full sm:my-8 overflow-hidden max-h-[92vh] flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60">
+      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-xl w-full overflow-hidden max-h-[90vh] flex flex-col">
         <div className="flex items-center justify-between px-5 py-3.5 sm:px-6 sm:py-4 border-b border-slate-100 bg-slate-50 shrink-0">
           <div className="flex items-center gap-2">
             <span className="p-1.5 bg-brand-100 text-brand-700 rounded-lg">
@@ -168,7 +165,7 @@ export const TenantModal: React.FC<TenantModalProps> = ({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 space-y-4 overflow-y-auto" aria-busy={loading}>
+        <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-4 overflow-y-auto" aria-busy={loading}>
           {/* Personal Info */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
@@ -313,16 +310,10 @@ export const TenantModal: React.FC<TenantModalProps> = ({
                 min="0"
                 step="100"
                 required
-                disabled={!canEditRentDeposit}
-                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-brand-500 disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
+                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-brand-500"
                 value={form.rent}
                 onChange={(e) => setForm({ ...form, rent: e.target.value })}
               />
-              {!canEditRentDeposit && (
-                <p className="text-[10px] text-amber-700 font-semibold mt-1">
-                  Locked by Super Admin permission settings.
-                </p>
-              )}
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
@@ -333,16 +324,10 @@ export const TenantModal: React.FC<TenantModalProps> = ({
                 min="0"
                 step="500"
                 required
-                disabled={!canEditRentDeposit}
-                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-brand-500 disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
+                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-brand-500"
                 value={form.deposit}
                 onChange={(e) => setForm({ ...form, deposit: e.target.value })}
               />
-              {!canEditRentDeposit && (
-                <p className="text-[10px] text-amber-700 font-semibold mt-1">
-                  Locked by Super Admin permission settings.
-                </p>
-              )}
             </div>
           </div>
 

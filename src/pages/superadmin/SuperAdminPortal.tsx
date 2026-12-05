@@ -11,8 +11,6 @@ import { PropertyFormModal } from './PropertyFormModal';
 import {
   AppointAdminModal,
   ApproveSignupModal,
-  EditAdminModal,
-  ResetAccessModal,
 } from './AdminGovernanceModals';
 import {
   Archive,
@@ -20,14 +18,11 @@ import {
   Building2,
   CreditCard,
   Edit2,
-  KeyRound,
   Mail,
   MapPin,
   Phone,
   Plus,
   RotateCcw,
-  ShieldCheck,
-  Trash2,
   UserCheck,
   UserPlus,
   Users,
@@ -64,8 +59,6 @@ export const SuperAdminPortal: React.FC = () => {
   const [showPropertyModal, setShowPropertyModal] = useState(false);
   const [editingProperty, setEditingProperty] = useState<Property | null>(null);
   const [showAppointAdmin, setShowAppointAdmin] = useState(false);
-  const [editingAdmin, setEditingAdmin] = useState<AdminAccount | null>(null);
-  const [resettingAdmin, setResettingAdmin] = useState<AdminAccount | null>(null);
   const [approvingRequest, setApprovingRequest] = useState<AdminSignupRequest | null>(null);
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirmAction | null>(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
@@ -132,35 +125,14 @@ export const SuperAdminPortal: React.FC = () => {
     setPendingConfirm({
       title: nextActive ? `Activate ${admin.name}?` : `Suspend ${admin.name}?`,
       message: nextActive
-        ? `Restore ${admin.name}'s Admin access?`
-        : `Suspend ${admin.name}'s Admin access? Their active sessions will be terminated immediately without affecting tenant data.`,
+        ? `Restore ${admin.name}'s Admin account so they can be assigned to a PG?`
+        : `Suspend ${admin.name} and remove them from their Admin position? They will be unassigned from their PG and logged out immediately without affecting tenant data.`,
       confirmLabel: nextActive ? 'Activate' : 'Suspend',
-      variant: nextActive ? 'emerald' : 'amber',
+      variant: nextActive ? 'emerald' : 'danger',
       action: async () => {
         setBusyId(`admin-status-${admin.id}`);
         try {
           const res = await api.toggleAdminStatus(admin.id, nextActive);
-          showToast(res.message);
-          await loadPortfolio();
-        } catch (err: any) {
-          showToast(err.message, 'error');
-        } finally {
-          setBusyId(null);
-        }
-      },
-    });
-  };
-
-  const handleRemoveAdmin = (admin: AdminAccount) => {
-    setPendingConfirm({
-      title: `Remove ${admin.name}?`,
-      message: `Remove Admin "${admin.name}" (${admin.email})? All PG properties, rooms, tenants, and payments will remain untouched.`,
-      confirmLabel: 'Remove Admin',
-      variant: 'danger',
-      action: async () => {
-        setBusyId(`admin-del-${admin.id}`);
-        try {
-          const res = await api.deleteAdminAccount(admin.id);
           showToast(res.message);
           await refreshAll();
         } catch (err: any) {
@@ -474,7 +446,7 @@ export const SuperAdminPortal: React.FC = () => {
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <h2 className="text-sm font-extrabold text-slate-900">Admin Management</h2>
-                    <p className="text-[11px] text-slate-500">Appoint, assign 1 PG & manage permissions</p>
+                    <p className="text-[11px] text-slate-500">Appoint & assign 1 PG per Admin</p>
                   </div>
                   <button
                     type="button"
@@ -516,7 +488,7 @@ export const SuperAdminPortal: React.FC = () => {
                           </span>
                         </div>
 
-                        <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 space-y-2 text-[11px]">
+                        <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-[11px]">
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-slate-500 font-semibold">Assigned PG:</span>
                             <span className="font-bold text-slate-800 truncate">
@@ -524,77 +496,25 @@ export const SuperAdminPortal: React.FC = () => {
                               {admin.assigned_property_status === 'archived' ? ' (Archived)' : ''}
                             </span>
                           </div>
-                          <div className="flex flex-wrap gap-1.5 pt-1 border-t border-slate-200/70">
-                            <span
-                              className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${
-                                admin.permissions.canEditRentDeposit
-                                  ? 'bg-brand-50 text-brand-700 border-brand-200'
-                                  : 'bg-slate-100 text-slate-400 border-slate-200 line-through'
-                              }`}
-                            >
-                              Rent/Deposit Edit
-                            </span>
-                            <span
-                              className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${
-                                admin.permissions.canDeleteRecords
-                                  ? 'bg-brand-50 text-brand-700 border-brand-200'
-                                  : 'bg-slate-100 text-slate-400 border-slate-200 line-through'
-                              }`}
-                            >
-                              Delete Records
-                            </span>
-                            <span
-                              className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${
-                                admin.permissions.canExportBackup
-                                  ? 'bg-brand-50 text-brand-700 border-brand-200'
-                                  : 'bg-slate-100 text-slate-400 border-slate-200 line-through'
-                              }`}
-                            >
-                              Backup Export
-                            </span>
-                          </div>
                         </div>
 
-                        <div className="flex items-center justify-between gap-1 pt-1">
-                          <button
-                            type="button"
-                            onClick={() => setEditingAdmin(admin)}
-                            title="Assign PG & Permissions"
-                            className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold text-[10px] whitespace-nowrap transition active:scale-95"
-                          >
-                            <ShieldCheck className="w-3 h-3 shrink-0" />
-                            <span>Permissions</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setResettingAdmin(admin)}
-                            title="Reset Access"
-                            className="inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[10px] whitespace-nowrap transition"
-                          >
-                            <KeyRound className="w-3 h-3 shrink-0" />
-                            <span>Reset</span>
-                          </button>
+                        <div className="pt-1">
                           <button
                             type="button"
                             onClick={() => handleToggleAdminStatus(admin)}
                             disabled={busyId === `admin-status-${admin.id}`}
-                            className={`inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg font-bold text-[10px] whitespace-nowrap transition disabled:opacity-50 ${
+                            className={`w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl font-bold text-xs whitespace-nowrap transition disabled:opacity-50 active:scale-[0.99] ${
                               admin.is_active
-                                ? 'bg-amber-50 hover:bg-amber-100 text-amber-700'
-                                : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'
+                                ? 'bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200/70'
+                                : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/70'
                             }`}
                           >
-                            <UserX className="w-3 h-3 shrink-0" />
+                            {admin.is_active ? (
+                              <UserX className="w-3.5 h-3.5 shrink-0" />
+                            ) : (
+                              <UserCheck className="w-3.5 h-3.5 shrink-0" />
+                            )}
                             <span>{admin.is_active ? 'Suspend' : 'Activate'}</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveAdmin(admin)}
-                            disabled={busyId === `admin-del-${admin.id}`}
-                            className="inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-[10px] whitespace-nowrap transition disabled:opacity-50"
-                          >
-                            <Trash2 className="w-3 h-3 shrink-0" />
-                            <span>Remove</span>
                           </button>
                         </div>
                       </div>
@@ -705,23 +625,6 @@ export const SuperAdminPortal: React.FC = () => {
           properties={properties}
           onClose={() => setShowAppointAdmin(false)}
           onSuccess={refreshAll}
-        />
-      )}
-
-      {editingAdmin && (
-        <EditAdminModal
-          admin={editingAdmin}
-          properties={properties}
-          onClose={() => setEditingAdmin(null)}
-          onSuccess={refreshAll}
-        />
-      )}
-
-      {resettingAdmin && (
-        <ResetAccessModal
-          admin={resettingAdmin}
-          onClose={() => setResettingAdmin(null)}
-          onSuccess={loadPortfolio}
         />
       )}
 

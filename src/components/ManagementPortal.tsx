@@ -120,10 +120,7 @@ export const ManagementPortal: React.FC<ManagementPortalProps> = ({ onBackToPort
     <div className="min-h-screen bg-slate-100 flex justify-center">
       <div className="w-full max-w-lg min-h-screen bg-slate-50 flex flex-col relative shadow-sm">
         {/* Mobile-only top bar with left drawer toggle */}
-        <Navbar
-          onToggleMobileMenu={() => setShowDrawer(true)}
-          onBackToPortfolio={onBackToPortfolio}
-        />
+        <Navbar onToggleMobileMenu={() => setShowDrawer(true)} />
 
         <main className="flex-1 p-3 pb-[calc(5.25rem+env(safe-area-inset-bottom))]">
           {activeProperty?.status === 'archived' && (
@@ -281,7 +278,7 @@ export const ManagementPortal: React.FC<ManagementPortalProps> = ({ onBackToPort
                     className="w-full mb-2 flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700/80 transition text-left"
                   >
                     <ArrowLeft className="w-4 h-4 text-brand-400 shrink-0" />
-                    <span>Portfolio Home</span>
+                    <span>Super Admin Home</span>
                   </button>
                 )}
                 <div className="px-2.5 pb-1.5 text-[10px] uppercase tracking-wider font-bold text-slate-500">

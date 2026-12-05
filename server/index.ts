@@ -8,7 +8,6 @@ import {
   comparePassword,
   DEFAULT_ADMIN_PERMISSIONS,
   generateToken,
-  hasAdminPermission,
   hashPassword,
   parseAdminPermissions,
   requireRole,
@@ -481,11 +480,6 @@ app.post('/api/properties/:propertyId/rooms', authenticateToken, requireRole('su
 });
 
 app.delete('/api/rooms/:id', authenticateToken, requireRole('superadmin', 'admin'), (req: AuthRequest, res: Response) => {
-  if (!hasAdminPermission(req.user, 'canDeleteRecords')) {
-    res.status(403).json({ error: 'Permission denied: deleting rooms is disabled by your Super Admin' });
-    return;
-  }
-
   const roomId = Number(req.params.id);
   const room = db.prepare('SELECT property_id, room_number FROM rooms WHERE id = ?').get(roomId) as any;
   if (!room) {
@@ -590,10 +584,6 @@ app.post('/api/properties/:propertyId/tenants', authenticateToken, requireRole('
     res.status(404).json({ error: 'Selected room not found in this property' });
     return;
   }
-  if (!hasAdminPermission(req.user, 'canEditRentDeposit') && Number(rent) !== Number(targetRoom.rent_per_bed)) {
-    res.status(403).json({ error: 'Permission denied: overriding room rent is restricted by Super Admin' });
-    return;
-  }
 
   // Check bed availability
   const bed = db.prepare('SELECT status, bed_number FROM beds WHERE id = ? AND room_id = ?').get(bedId, roomId) as any;
@@ -682,13 +672,6 @@ app.put('/api/tenants/:id', authenticateToken, requireRole('superadmin', 'admin'
     emergencyPhone,
     shareContact,
   } = req.body;
-
-  const rentChanged = Number(rent) !== Number(tenant.rent);
-  const depositChanged = (Number(deposit) || 0) !== (Number(tenant.deposit) || 0);
-  if ((rentChanged || depositChanged) && !hasAdminPermission(req.user, 'canEditRentDeposit')) {
-    res.status(403).json({ error: 'Permission denied: rent and deposit overrides are restricted by Super Admin' });
-    return;
-  }
 
   db.prepare(`
     UPDATE tenants
@@ -914,11 +897,6 @@ app.post('/api/properties/:propertyId/expenses', authenticateToken, requireRole(
 });
 
 app.delete('/api/expenses/:id', authenticateToken, requireRole('superadmin', 'admin'), (req: AuthRequest, res: Response) => {
-  if (!hasAdminPermission(req.user, 'canDeleteRecords')) {
-    res.status(403).json({ error: 'Permission denied: deleting expenses is disabled by your Super Admin' });
-    return;
-  }
-
   const expenseId = Number(req.params.id);
   const expense = db.prepare('SELECT property_id, category, amount FROM expenses WHERE id = ?').get(expenseId) as any;
   if (!expense) {
@@ -1107,11 +1085,6 @@ app.post('/api/properties/:propertyId/notices', authenticateToken, requireRole('
 });
 
 app.delete('/api/notices/:id', authenticateToken, requireRole('superadmin', 'admin'), (req: AuthRequest, res: Response) => {
-  if (!hasAdminPermission(req.user, 'canDeleteRecords')) {
-    res.status(403).json({ error: 'Permission denied: deleting notices is disabled by your Super Admin' });
-    return;
-  }
-
   const noticeId = Number(req.params.id);
   const notice = db.prepare('SELECT id, property_id, title FROM notices WHERE id = ?').get(noticeId) as any;
   if (!notice) {
@@ -1479,8 +1452,16 @@ app.post('/api/superadmin/admins/:id/status', authenticateToken, requireRole('su
 
   const isActive = Boolean(req.body.isActive);
   db.prepare('UPDATE users SET is_active = ?, token_version = token_version + 1 WHERE id = ?').run(isActive ? 1 : 0, adminId);
+  if (!isActive) {
+    // Suspending removes the admin from their assigned PG position cleanly without affecting PG/tenant data
+    db.prepare('UPDATE properties SET admin_id = NULL WHERE admin_id = ?').run(adminId);
+  }
   logAudit(req.user!.id, isActive ? 'ACTIVATE_ADMIN' : 'SUSPEND_ADMIN', `Admin ${existing.email}`, req.ip);
-  res.json({ message: isActive ? 'Admin account activated' : 'Admin account suspended' });
+  res.json({
+    message: isActive
+      ? 'Admin account activated'
+      : 'Admin suspended and removed from their PG Admin position',
+  });
 });
 
 app.post('/api/superadmin/admins/:id/reset-access', authenticateToken, requireRole('superadmin'), (req: AuthRequest, res: Response) => {
@@ -1619,11 +1600,6 @@ app.post('/api/superadmin/admin-requests/:id/reject', authenticateToken, require
 // Backup Export / Import Endpoints
 // -------------------------------------------------------------
 app.get('/api/backup/export', authenticateToken, requireRole('superadmin', 'admin'), (req: AuthRequest, res: Response) => {
-  if (!hasAdminPermission(req.user, 'canExportBackup')) {
-    res.status(403).json({ error: 'Permission denied: backup export is restricted by your Super Admin' });
-    return;
-  }
-
   const propertyId = Number(req.query.propertyId);
   if (propertyId && !verifyPropertyAccess(req, propertyId)) {
     res.status(403).json({ error: 'Access denied' });

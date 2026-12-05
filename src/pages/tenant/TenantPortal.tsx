@@ -860,11 +860,10 @@ export const TenantPortal: React.FC = () => {
         onClose={() => setSelectedStayRequest(null)}
       />
 
-      {/* UPI QR Simulation Bottom Sheet */}
+      {/* UPI QR Simulation Central Modal */}
       {showUpiModal && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/60">
-          <div className="bg-white rounded-t-3xl shadow-2xl border-t border-slate-200 max-w-lg w-full p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] space-y-4 text-center max-h-[92vh] overflow-y-auto">
-            <div className="w-10 h-1 bg-slate-200 rounded-full mx-auto -mt-1" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60">
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-5 sm:p-6 space-y-4 text-center max-h-[90vh] overflow-y-auto">
             <div className="w-12 h-12 rounded-2xl bg-brand-50 text-brand-700 border border-brand-200 flex items-center justify-center mx-auto">
               <QrCode className="w-6 h-6" />
             </div>

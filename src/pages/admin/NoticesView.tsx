@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Property, Notice } from '../../types';
 import { api } from '../../services/api';
-import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../components/Toast';
 import { InlineSpinner, NoticeCardSkeleton } from '../../components/LoadingStates';
 import { Plus, Megaphone, Calendar, Trash2 } from 'lucide-react';
@@ -12,13 +11,10 @@ interface NoticesViewProps {
 }
 
 export const NoticesView: React.FC<NoticesViewProps> = ({ property, onOpenAddNotice }) => {
-  const { user } = useAuth();
   const { showToast } = useToast();
   const [notices, setNotices] = useState<Notice[]>([]);
   const [loading, setLoading] = useState(true);
   const [deletingNoticeId, setDeletingNoticeId] = useState<number | null>(null);
-
-  const canDeleteRecords = user?.role === 'superadmin' || user?.permissions?.canDeleteRecords !== false;
 
   const loadNotices = async () => {
     try {
@@ -124,21 +120,19 @@ export const NoticesView: React.FC<NoticesViewProps> = ({ property, onOpenAddNot
                   <Calendar className="w-3.5 h-3.5" />
                   <span>Posted on {n.created_at.slice(0, 10)}</span>
                 </div>
-                {canDeleteRecords && (
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteNotice(n.id, n.title)}
-                    disabled={deletingNoticeId === n.id}
-                    aria-label={`Delete notice ${n.title}`}
-                    className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition disabled:opacity-50"
-                  >
-                    {deletingNoticeId === n.id ? (
-                      <InlineSpinner size={14} className="text-rose-600" />
-                    ) : (
-                      <Trash2 className="w-3.5 h-3.5" />
-                    )}
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => handleDeleteNotice(n.id, n.title)}
+                  disabled={deletingNoticeId === n.id}
+                  aria-label={`Delete notice ${n.title}`}
+                  className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition disabled:opacity-50"
+                >
+                  {deletingNoticeId === n.id ? (
+                    <InlineSpinner size={14} className="text-rose-600" />
+                  ) : (
+                    <Trash2 className="w-3.5 h-3.5" />
+                  )}
+                </button>
               </div>
             </div>
           ))}

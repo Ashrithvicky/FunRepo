@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Property, Expense, FinancialSummary } from '../../types';
 import { api } from '../../services/api';
-import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../components/Toast';
 import { CardSkeleton, StatCardSkeleton, InlineSpinner } from '../../components/LoadingStates';
 import { MonthYearPicker } from '../../components/MonthYearPicker';
@@ -16,9 +15,7 @@ export const ExpensesReportsView: React.FC<ExpensesReportsViewProps> = ({
   property,
   onOpenAddExpense,
 }) => {
-  const { user } = useAuth();
   const { showToast } = useToast();
-  const canDeleteRecords = user?.role === 'superadmin' || user?.permissions?.canDeleteRecords !== false;
   const [period, setPeriod] = useState(new Date().toISOString().slice(0, 7));
   const [summary, setSummary] = useState<FinancialSummary | null>(null);
   const [expenses, setExpenses] = useState<Expense[]>([]);
@@ -209,20 +206,18 @@ export const ExpensesReportsView: React.FC<ExpensesReportsViewProps> = ({
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <span className="text-sm font-black text-rose-600">{formatCurrency(e.amount)}</span>
-                  {canDeleteRecords && (
-                    <button
-                      onClick={() => handleDeleteExpense(e.id, e.category)}
-                      disabled={deletingExpenseId === e.id}
-                      aria-label={`Delete ${e.category} expense`}
-                      className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition disabled:opacity-50"
-                    >
-                      {deletingExpenseId === e.id ? (
-                        <InlineSpinner size={14} className="text-rose-600" />
-                      ) : (
-                        <Trash2 className="w-4 h-4" />
-                      )}
-                    </button>
-                  )}
+                  <button
+                    onClick={() => handleDeleteExpense(e.id, e.category)}
+                    disabled={deletingExpenseId === e.id}
+                    aria-label={`Delete ${e.category} expense`}
+                    className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition disabled:opacity-50"
+                  >
+                    {deletingExpenseId === e.id ? (
+                      <InlineSpinner size={14} className="text-rose-600" />
+                    ) : (
+                      <Trash2 className="w-4 h-4" />
+                    )}
+                  </button>
                 </div>
               </div>
             ))}
