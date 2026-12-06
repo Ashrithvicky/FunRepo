@@ -26,7 +26,7 @@ export const App: React.FC = () => {
     return <SignIn />;
   }
 
-  // Tenant Resident Portal View (Profile creation placeholder on sign-in)
+  // Tenant Portal View (Profile creation placeholder on sign-in)
   if (user.role === 'tenant') {
     return (
       <div className="min-h-dvh bg-slate-100 flex justify-center">
@@ -54,6 +54,6 @@ export const App: React.FC = () => {
     return <SuperAdminPortal />;
   }
 
-  // PG Admin Multi-Property Management View
+  // Property Admin Management View
   return <ManagementPortal />;
 };

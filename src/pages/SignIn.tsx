@@ -59,7 +59,7 @@ const roleDetails: Record<PublicRole, {
     title: 'Admin',
     cardTitle: 'Admin',
     signInTitle: 'Sign in to your admin account',
-    description: 'Manages assigned PG rooms, tenants, and rent collections.',
+    description: 'Manages assigned property rooms and tenants.',
     Icon: UserCog,
   },
   tenant: {
@@ -109,9 +109,9 @@ function navigateLink(event: React.MouseEvent<HTMLAnchorElement>, navigate: (pat
 }
 
 const roleShortTag: Record<PublicRole, string> = {
-  tenant: 'Resident',
-  admin: 'Manager',
-  superadmin: 'Business Owner',
+  tenant: 'Tenant Access',
+  admin: 'Manager Access',
+  superadmin: 'Business Owner Access',
 };
 
 function LandingPage({ navigate }: { navigate: (path: string) => void }) {
@@ -123,7 +123,7 @@ function LandingPage({ navigate }: { navigate: (path: string) => void }) {
   return (
     <AuthShell width="max-w-lg" navigate={navigate}>
       {/* Top Welcome Banner */}
-      <div className="mx-auto mb-5 sm:mb-8 max-w-lg text-center">
+      <div className="mx-auto mb-10 sm:mb-14 max-w-lg text-center">
         <h1 className="text-xl sm:text-2xl font-extrabold leading-tight tracking-tight text-white">
           Welcome to StayDesk
         </h1>
@@ -913,7 +913,7 @@ function PolicyDialog({
     ? 'Admin access requires Super Admin approval, with properties and permissions assigned after approval.'
     : role === 'tenant'
       ? 'Tenant access stays pending until the Super Admin approves the registration.'
-      : 'The Super Admin account belongs to the original PG owner overseeing the entire business.';
+      : 'The Super Admin account belongs to the original property owner overseeing the entire business.';
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -1125,7 +1125,7 @@ function SignupPage({
               <h1 id="signup-heading" className="mt-1 text-xl font-extrabold tracking-tight sm:text-2xl">{title}</h1>
               <p className="mt-1 text-xs leading-relaxed text-slate-500">
                 {isSuperAdmin
-                  ? 'Set up the primary business account as the original PG owner.'
+                  ? 'Set up the primary business account as the original property owner.'
                   : isAdmin
                     ? 'Request manager access to a property overseen by a Super Admin.'
                     : 'Enter your details and the Property ID shared by your Super Admin.'}
@@ -1136,7 +1136,7 @@ function SignupPage({
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" aria-hidden="true" />
             <span>
               {isSuperAdmin
-                ? 'For the original PG owner who oversees the entire business.'
+                ? 'For the original property owner who oversees the entire business.'
                 : isAdmin
                   ? 'Admin signup requests need Super Admin approval. Property access and permissions are assigned after approval.'
                   : 'Tenant registrations stay pending until the Super Admin approves them.'}
@@ -1162,14 +1162,14 @@ function SignupPage({
                 <PasswordField name="confirmPassword" label="Confirm Password" required minLength={8} />
               </FormSection>
 
-              <FormSection title="PG/Stay Details" subtitle="Add the property details for your business.">
-                <TextField name="stayName" label="PG/Stay Name" type="text" required placeholder="Property or stay name" />
+              <FormSection title="Property Details" subtitle="Add the property details for your business.">
+                <TextField name="propertyName" label="Property Name" type="text" required placeholder="Enter property name" />
                 <SelectField
-                  name="accommodationType"
-                  label="Accommodation Type"
-                  options={["Men's PG", "Women's PG", 'Co-live PG', 'Stay']}
+                  name="propertyType"
+                  label="Property Type"
+                  options={['Co-Living', 'Corporate Stay', 'Student Accommodation', 'Working Professionals', "Men's Stay", "Women's Stay", 'Service Apartment', 'Other']}
                 />
-                <TextField name="stayEmail" label="Email" type="email" autoComplete="organization" required placeholder="property@example.com" />
+                <TextField name="propertyEmail" label="Email" type="email" autoComplete="organization" required placeholder="property@example.com" />
                 <PhoneField name="contactNumber" label="Contact Number" />
                 <TextField name="address" label="Address" type="text" autoComplete="street-address" required placeholder="Street, area, building" wrapperClassName="sm:col-span-2" />
                 <TextField name="city" label="City" type="text" autoComplete="address-level2" required placeholder="City" />

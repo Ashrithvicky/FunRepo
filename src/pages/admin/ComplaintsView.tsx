@@ -56,7 +56,7 @@ export const ComplaintsView: React.FC<ComplaintsViewProps> = ({ property }) => {
       <div>
         <h1 className="text-lg font-black text-slate-900 tracking-tight">Maintenance & Complaints</h1>
         <p className="text-[11px] text-slate-500 mt-0.5">
-          Review, assign and resolve maintenance tickets raised by resident tenants.
+          Review, assign and resolve maintenance tickets raised by tenants.
         </p>
       </div>
 

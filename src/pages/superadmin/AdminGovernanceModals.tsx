@@ -125,7 +125,7 @@ export const AppointAdminModal: React.FC<AppointAdminModalProps> = ({
 
           <div>
             <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-              Assign Single PG (1 Admin → 1 PG)
+              Assign Single Property (1 Admin → 1 Property)
             </label>
             <StyledSelect
               value={form.propertyId}
@@ -236,14 +236,14 @@ export const ApproveSignupModal: React.FC<ApproveSignupModalProps> = ({
 
           <div>
             <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-              Assign Single PG (1 Admin → 1 PG)
+              Assign Single Property (1 Admin → 1 Property)
             </label>
             <StyledSelect
               value={propertyId}
               onValueChange={setPropertyId}
               className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500"
             >
-              <option value="">Approve without PG assignment</option>
+              <option value="">Approve without property assignment</option>
               {activeProps.map((p) => (
                 <option key={p.id} value={String(p.id)}>
                   {p.name}

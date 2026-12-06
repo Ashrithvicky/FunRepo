@@ -2,6 +2,7 @@ import express, { type Request, type Response } from 'express';
 import cors from 'cors';
 import path from 'node:path';
 import fs from 'node:fs';
+import ExcelJS from 'exceljs';
 import { db, initDb, logAudit } from './db.ts';
 import {
   authenticateToken,
@@ -192,9 +193,15 @@ app.get('/api/auth/me', authenticateToken, (req: AuthRequest, res: Response) => 
       WHERE t.user_id = ?
     `).get(user.id);
   } else if (user.role === 'admin') {
-    properties = db.prepare('SELECT * FROM properties WHERE admin_id = ? ORDER BY id ASC').all(user.id);
+    properties = (db.prepare('SELECT * FROM properties WHERE admin_id = ? ORDER BY id ASC').all(user.id) as any[]).map((p) => ({
+      ...p,
+      sharing_rents: getSharingRentsForProperty(p.id),
+    }));
   } else if (user.role === 'superadmin') {
-    properties = db.prepare('SELECT * FROM properties ORDER BY id ASC').all();
+    properties = (db.prepare('SELECT * FROM properties ORDER BY id ASC').all() as any[]).map((p) => ({
+      ...p,
+      sharing_rents: getSharingRentsForProperty(p.id),
+    }));
   }
 
   res.json({
@@ -203,6 +210,46 @@ app.get('/api/auth/me', authenticateToken, (req: AuthRequest, res: Response) => 
     properties,
   });
 });
+
+function getSharingRentsForProperty(propertyId: number) {
+  const roomGroups = db
+    .prepare(
+      `SELECT capacity, COUNT(*) as room_count, MIN(rent_per_bed) as current_rent
+       FROM rooms
+       WHERE property_id = ?
+       GROUP BY capacity
+       ORDER BY capacity ASC`
+    )
+    .all(propertyId) as Array<{ capacity: number; room_count: number; current_rent: number }>;
+
+  const savedRows = db
+    .prepare(
+      `SELECT capacity, rent_per_bed
+       FROM property_sharing_rents
+       WHERE property_id = ?
+       ORDER BY capacity ASC`
+    )
+    .all(propertyId) as Array<{ capacity: number; rent_per_bed: number }>;
+
+  const merged = new Map<number, { capacity: number; rent_per_bed: number; room_count: number }>();
+  for (const r of roomGroups) {
+    merged.set(r.capacity, {
+      capacity: r.capacity,
+      rent_per_bed: Number(r.current_rent) || 0,
+      room_count: Number(r.room_count) || 0,
+    });
+  }
+  for (const s of savedRows) {
+    const existing = merged.get(s.capacity);
+    merged.set(s.capacity, {
+      capacity: s.capacity,
+      rent_per_bed: Number(s.rent_per_bed) || 0,
+      room_count: existing ? existing.room_count : 0,
+    });
+  }
+
+  return Array.from(merged.values()).sort((a, b) => a.capacity - b.capacity);
+}
 
 function assignPropertyToAdminOneToOne(propertyId: number | null, adminId: number | null) {
   if (adminId !== null) {
@@ -245,7 +292,11 @@ app.get('/api/properties', authenticateToken, (req: AuthRequest, res: Response) 
     list = db.prepare('SELECT * FROM properties WHERE id = ?').all(tenantRow.property_id);
   }
 
-  res.json(list);
+  const enriched = list.map((p) => ({
+    ...p,
+    sharing_rents: getSharingRentsForProperty(p.id),
+  }));
+  res.json(enriched);
 });
 
 app.post('/api/properties', authenticateToken, requireRole('superadmin'), (req: AuthRequest, res: Response) => {
@@ -395,6 +446,67 @@ app.post('/api/properties/:id/restore', authenticateToken, requireRole('superadm
   res.json({ message: `${existing.name} restored successfully` });
 });
 
+app.get('/api/superadmin/properties/:id/sharing-rents', authenticateToken, requireRole('superadmin'), (req: AuthRequest, res: Response) => {
+  const propertyId = Number(req.params.id);
+  const existing = db.prepare('SELECT id FROM properties WHERE id = ?').get(propertyId);
+  if (!existing) {
+    res.status(404).json({ error: 'Property not found' });
+    return;
+  }
+  res.json(getSharingRentsForProperty(propertyId));
+});
+
+app.put('/api/superadmin/properties/:id/sharing-rents', authenticateToken, requireRole('superadmin'), (req: AuthRequest, res: Response) => {
+  const propertyId = Number(req.params.id);
+  const existing = db.prepare('SELECT id, name FROM properties WHERE id = ?').get(propertyId) as any;
+  if (!existing) {
+    res.status(404).json({ error: 'Property not found' });
+    return;
+  }
+
+  const rates = Array.isArray(req.body?.rates) ? req.body.rates : [];
+  const normalized: Array<{ capacity: number; rentPerBed: number }> = [];
+  for (const item of rates) {
+    const cap = Number(item?.capacity);
+    const rent = Number(item?.rentPerBed);
+    if (!Number.isInteger(cap) || cap < 1 || cap > 12 || !Number.isFinite(rent) || rent < 0) {
+      res.status(400).json({ error: 'Each sharing type must have a valid capacity (1-12) and non-negative rent amount.' });
+      return;
+    }
+    normalized.push({ capacity: cap, rentPerBed: rent });
+  }
+
+  const now = new Date().toISOString();
+  db.exec('BEGIN IMMEDIATE;');
+  try {
+    const upsertStmt = db.prepare(`
+      INSERT INTO property_sharing_rents (property_id, capacity, rent_per_bed, updated_at)
+      VALUES (?, ?, ?, ?)
+      ON CONFLICT(property_id, capacity)
+      DO UPDATE SET rent_per_bed = excluded.rent_per_bed, updated_at = excluded.updated_at
+    `);
+    const updateRoomsStmt = db.prepare(
+      'UPDATE rooms SET rent_per_bed = ? WHERE property_id = ? AND capacity = ?'
+    );
+
+    for (const rate of normalized) {
+      upsertStmt.run(propertyId, rate.capacity, rate.rentPerBed, now);
+      updateRoomsStmt.run(rate.rentPerBed, propertyId, rate.capacity);
+    }
+
+    db.exec('COMMIT;');
+  } catch (err) {
+    db.exec('ROLLBACK;');
+    throw err;
+  }
+
+  logAudit(req.user!.id, 'UPDATE_SHARING_RENTS', `Updated sharing-type rents for ${existing.name}`, req.ip);
+  res.json({
+    sharing_rents: getSharingRentsForProperty(propertyId),
+    message: `Sharing-type rents updated for ${existing.name}`,
+  });
+});
+
 // -------------------------------------------------------------
 // Rooms & Beds Endpoints
 // -------------------------------------------------------------
@@ -449,6 +561,14 @@ app.post('/api/properties/:propertyId/rooms', authenticateToken, requireRole('su
 
   try {
     const cap = Math.max(1, Math.min(12, Number(capacity)));
+    const configuredRate = db
+      .prepare('SELECT rent_per_bed FROM property_sharing_rents WHERE property_id = ? AND capacity = ?')
+      .get(propertyId, cap) as { rent_per_bed: number } | undefined;
+    const effectiveRent =
+      rentPerBed !== undefined && rentPerBed !== null && rentPerBed !== ''
+        ? Number(rentPerBed)
+        : configuredRate?.rent_per_bed ?? 6000;
+
     const roomStmt = db.prepare(`
       INSERT INTO rooms (property_id, room_number, floor, capacity, rent_per_bed, room_type, has_bathroom, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -458,12 +578,17 @@ app.post('/api/properties/:propertyId/rooms', authenticateToken, requireRole('su
       String(roomNumber).trim(),
       Number(floor) || 1,
       cap,
-      Number(rentPerBed) || 6000,
+      effectiveRent,
       roomType || 'Non-AC',
       hasBathroom ? 1 : 0,
       new Date().toISOString()
     );
     const roomId = Number(roomRes.lastInsertRowid);
+
+    db.prepare(`
+      INSERT OR IGNORE INTO property_sharing_rents (property_id, capacity, rent_per_bed, updated_at)
+      VALUES (?, ?, ?, ?)
+    `).run(propertyId, cap, effectiveRent, new Date().toISOString());
 
     // Automatically create beds A, B, C...
     const bedLetters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L'];
@@ -481,7 +606,7 @@ app.post('/api/properties/:propertyId/rooms', authenticateToken, requireRole('su
 
 app.delete('/api/rooms/:id', authenticateToken, requireRole('superadmin', 'admin'), (req: AuthRequest, res: Response) => {
   const roomId = Number(req.params.id);
-  const room = db.prepare('SELECT property_id, room_number FROM rooms WHERE id = ?').get(roomId) as any;
+  const room = db.prepare('SELECT property_id, room_number, capacity FROM rooms WHERE id = ?').get(roomId) as any;
   if (!room) {
     res.status(404).json({ error: 'Room not found' });
     return;
@@ -499,6 +624,12 @@ app.delete('/api/rooms/:id', authenticateToken, requireRole('superadmin', 'admin
   }
 
   db.prepare('DELETE FROM rooms WHERE id = ?').run(roomId);
+  const remainingSameCap = db
+    .prepare('SELECT COUNT(*) as count FROM rooms WHERE property_id = ? AND capacity = ?')
+    .get(room.property_id, room.capacity) as { count: number };
+  if (remainingSameCap.count === 0) {
+    db.prepare('DELETE FROM property_sharing_rents WHERE property_id = ? AND capacity = ?').run(room.property_id, room.capacity);
+  }
   logAudit(req.user!.id, 'DELETE_ROOM', `Room ${room.room_number}`, req.ip);
   res.json({ message: 'Room deleted successfully' });
 });
@@ -1453,14 +1584,14 @@ app.post('/api/superadmin/admins/:id/status', authenticateToken, requireRole('su
   const isActive = Boolean(req.body.isActive);
   db.prepare('UPDATE users SET is_active = ?, token_version = token_version + 1 WHERE id = ?').run(isActive ? 1 : 0, adminId);
   if (!isActive) {
-    // Suspending removes the admin from their assigned PG position cleanly without affecting PG/tenant data
+    // Suspending removes the admin from their assigned property position cleanly without affecting property/tenant data
     db.prepare('UPDATE properties SET admin_id = NULL WHERE admin_id = ?').run(adminId);
   }
   logAudit(req.user!.id, isActive ? 'ACTIVATE_ADMIN' : 'SUSPEND_ADMIN', `Admin ${existing.email}`, req.ip);
   res.json({
     message: isActive
       ? 'Admin account activated'
-      : 'Admin suspended and removed from their PG Admin position',
+      : 'Admin suspended and removed from their Property Admin position',
   });
 });
 
@@ -1597,30 +1728,312 @@ app.post('/api/superadmin/admin-requests/:id/reject', authenticateToken, require
 });
 
 // -------------------------------------------------------------
-// Backup Export / Import Endpoints
+// Backup Export Endpoint (Excel .xlsx)
 // -------------------------------------------------------------
-app.get('/api/backup/export', authenticateToken, requireRole('superadmin', 'admin'), (req: AuthRequest, res: Response) => {
-  const propertyId = Number(req.query.propertyId);
-  if (propertyId && !verifyPropertyAccess(req, propertyId)) {
-    res.status(403).json({ error: 'Access denied' });
-    return;
+function addStyledExcelSheet(
+  workbook: ExcelJS.Workbook,
+  title: string,
+  columns: Array<{ header: string; key: string; width?: number }>,
+  rows: Record<string, unknown>[]
+) {
+  const sheet = workbook.addWorksheet(title);
+  sheet.columns = columns.map((col) => ({
+    header: col.header,
+    key: col.key,
+    width: col.width ?? Math.max(col.header.length + 4, 16),
+  }));
+
+  const headerRow = sheet.getRow(1);
+  headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+  headerRow.fill = {
+    type: 'pattern',
+    pattern: 'solid',
+    fgColor: { argb: 'FF1D3CC8' },
+  };
+  headerRow.alignment = { vertical: 'middle', horizontal: 'left' };
+  headerRow.height = 22;
+  sheet.views = [{ state: 'frozen', ySplit: 1 }];
+
+  for (const row of rows) {
+    sheet.addRow(row);
   }
 
-  const exportData = {
-    exportedAt: new Date().toISOString(),
-    version: '2.0.0',
-    properties: propertyId ? db.prepare('SELECT * FROM properties WHERE id = ?').all(propertyId) : db.prepare('SELECT * FROM properties').all(),
-    rooms: propertyId ? db.prepare('SELECT * FROM rooms WHERE property_id = ?').all(propertyId) : db.prepare('SELECT * FROM rooms').all(),
-    beds: propertyId ? db.prepare('SELECT b.* FROM beds b JOIN rooms r ON b.room_id = r.id WHERE r.property_id = ?').all(propertyId) : db.prepare('SELECT * FROM beds').all(),
-    tenants: propertyId ? db.prepare('SELECT * FROM tenants WHERE property_id = ?').all(propertyId) : db.prepare('SELECT * FROM tenants').all(),
-    payments: propertyId ? db.prepare('SELECT * FROM payments WHERE property_id = ?').all(propertyId) : db.prepare('SELECT * FROM payments').all(),
-    expenses: propertyId ? db.prepare('SELECT * FROM expenses WHERE property_id = ?').all(propertyId) : db.prepare('SELECT * FROM expenses').all(),
-  };
+  // Widen columns to fit cell values cleanly up to a sensible cap
+  sheet.columns.forEach((col) => {
+    let maxLen = typeof col.header === 'string' ? col.header.length + 3 : 14;
+    col.eachCell?.({ includeEmpty: false }, (cell) => {
+      const len = String(cell.value ?? '').length + 2;
+      if (len > maxLen) maxLen = len;
+    });
+    col.width = Math.min(Math.max(maxLen, 12), 42);
+  });
+}
 
-  logAudit(req.user!.id, 'EXPORT_BACKUP', `Property ID: ${propertyId || 'ALL'}`, req.ip);
-  res.setHeader('Content-Type', 'application/json');
-  res.setHeader('Content-Disposition', `attachment; filename="staydesk-backup-${new Date().toISOString().slice(0, 10)}.json"`);
-  res.send(JSON.stringify(exportData, null, 2));
+app.get('/api/backup/export', authenticateToken, requireRole('superadmin', 'admin'), async (req: AuthRequest, res: Response) => {
+  const rawPropertyId = req.query.propertyId;
+  const propertyId = rawPropertyId ? Number(rawPropertyId) : undefined;
+
+  if (propertyId !== undefined) {
+    if (!Number.isFinite(propertyId) || propertyId <= 0 || !verifyPropertyAccess(req, propertyId)) {
+      res.status(403).json({ error: 'Access denied' });
+      return;
+    }
+  }
+
+  let scopedPropertyIds: number[] = [];
+  if (propertyId !== undefined) {
+    scopedPropertyIds = [propertyId];
+  } else if (req.user!.role === 'admin') {
+    const adminProps = db.prepare('SELECT id FROM properties WHERE admin_id = ?').all(req.user!.id) as { id: number }[];
+    scopedPropertyIds = adminProps.map((p) => p.id);
+  }
+
+  const filterClause =
+    propertyId !== undefined || req.user!.role === 'admin'
+      ? scopedPropertyIds.length > 0
+        ? `IN (${scopedPropertyIds.map(() => '?').join(',')})`
+        : 'IN (-1)'
+      : null;
+  const filterParams = filterClause && scopedPropertyIds.length > 0 ? scopedPropertyIds : [];
+
+  const properties = (
+    filterClause
+      ? db.prepare(`SELECT * FROM properties WHERE id ${filterClause} ORDER BY id ASC`).all(...filterParams)
+      : db.prepare('SELECT * FROM properties ORDER BY id ASC').all()
+  ) as any[];
+
+  const rooms = (
+    filterClause
+      ? db
+          .prepare(
+            `SELECT r.*, pr.name as property_name
+             FROM rooms r
+             JOIN properties pr ON r.property_id = pr.id
+             WHERE r.property_id ${filterClause}
+             ORDER BY r.property_id ASC, r.room_number ASC`
+          )
+          .all(...filterParams)
+      : db
+          .prepare(
+            `SELECT r.*, pr.name as property_name
+             FROM rooms r
+             JOIN properties pr ON r.property_id = pr.id
+             ORDER BY r.property_id ASC, r.room_number ASC`
+          )
+          .all()
+  ) as any[];
+
+  const beds = (
+    filterClause
+      ? db
+          .prepare(
+            `SELECT b.*, r.room_number, pr.name as property_name
+             FROM beds b
+             JOIN rooms r ON b.room_id = r.id
+             JOIN properties pr ON r.property_id = pr.id
+             WHERE r.property_id ${filterClause}
+             ORDER BY r.property_id ASC, r.room_number ASC, b.bed_number ASC`
+          )
+          .all(...filterParams)
+      : db
+          .prepare(
+            `SELECT b.*, r.room_number, pr.name as property_name
+             FROM beds b
+             JOIN rooms r ON b.room_id = r.id
+             JOIN properties pr ON r.property_id = pr.id
+             ORDER BY r.property_id ASC, r.room_number ASC, b.bed_number ASC`
+          )
+          .all()
+  ) as any[];
+
+  const tenants = (
+    filterClause
+      ? db
+          .prepare(
+            `SELECT t.*, r.room_number, b.bed_number, pr.name as property_name
+             FROM tenants t
+             JOIN rooms r ON t.room_id = r.id
+             JOIN beds b ON t.bed_id = b.id
+             JOIN properties pr ON t.property_id = pr.id
+             WHERE t.property_id ${filterClause}
+             ORDER BY t.property_id ASC, t.status ASC, t.name ASC`
+          )
+          .all(...filterParams)
+      : db
+          .prepare(
+            `SELECT t.*, r.room_number, b.bed_number, pr.name as property_name
+             FROM tenants t
+             JOIN rooms r ON t.room_id = r.id
+             JOIN beds b ON t.bed_id = b.id
+             JOIN properties pr ON t.property_id = pr.id
+             ORDER BY t.property_id ASC, t.status ASC, t.name ASC`
+          )
+          .all()
+  ) as any[];
+
+  const payments = (
+    filterClause
+      ? db
+          .prepare(
+            `SELECT p.*, t.name as tenant_name, pr.name as property_name
+             FROM payments p
+             JOIN tenants t ON p.tenant_id = t.id
+             JOIN properties pr ON p.property_id = pr.id
+             WHERE p.property_id ${filterClause}
+             ORDER BY p.date DESC, p.id DESC`
+          )
+          .all(...filterParams)
+      : db
+          .prepare(
+            `SELECT p.*, t.name as tenant_name, pr.name as property_name
+             FROM payments p
+             JOIN tenants t ON p.tenant_id = t.id
+             JOIN properties pr ON p.property_id = pr.id
+             ORDER BY p.date DESC, p.id DESC`
+          )
+          .all()
+  ) as any[];
+
+  const expenses = (
+    filterClause
+      ? db
+          .prepare(
+            `SELECT e.*, pr.name as property_name
+             FROM expenses e
+             JOIN properties pr ON e.property_id = pr.id
+             WHERE e.property_id ${filterClause}
+             ORDER BY e.date DESC, e.id DESC`
+          )
+          .all(...filterParams)
+      : db
+          .prepare(
+            `SELECT e.*, pr.name as property_name
+             FROM expenses e
+             JOIN properties pr ON e.property_id = pr.id
+             ORDER BY e.date DESC, e.id DESC`
+          )
+          .all()
+  ) as any[];
+
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = 'StayDesk';
+  workbook.created = new Date();
+
+  addStyledExcelSheet(
+    workbook,
+    'Properties',
+    [
+      { header: 'ID', key: 'id' },
+      { header: 'Property Name', key: 'name' },
+      { header: 'City', key: 'city' },
+      { header: 'Address', key: 'address' },
+      { header: 'Phone', key: 'phone' },
+      { header: 'Email', key: 'email' },
+      { header: 'UPI ID', key: 'upi_id' },
+      { header: 'Bank Name', key: 'bank_account_name' },
+      { header: 'Account No', key: 'bank_account_number' },
+      { header: 'IFSC', key: 'bank_ifsc' },
+      { header: 'Status', key: 'status' },
+      { header: 'Created At', key: 'created_at' },
+    ],
+    properties
+  );
+
+  addStyledExcelSheet(
+    workbook,
+    'Rooms',
+    [
+      { header: 'ID', key: 'id' },
+      { header: 'Property', key: 'property_name' },
+      { header: 'Room No', key: 'room_number' },
+      { header: 'Floor', key: 'floor' },
+      { header: 'Capacity', key: 'capacity' },
+      { header: 'Rent / Bed (INR)', key: 'rent_per_bed' },
+      { header: 'Type', key: 'room_type' },
+      { header: 'Attached Bath', key: 'has_bathroom_label' },
+      { header: 'Created At', key: 'created_at' },
+    ],
+    rooms.map((r) => ({ ...r, has_bathroom_label: r.has_bathroom ? 'Yes' : 'No' }))
+  );
+
+  addStyledExcelSheet(
+    workbook,
+    'Beds',
+    [
+      { header: 'ID', key: 'id' },
+      { header: 'Property', key: 'property_name' },
+      { header: 'Room No', key: 'room_number' },
+      { header: 'Bed', key: 'bed_number' },
+      { header: 'Status', key: 'status' },
+    ],
+    beds
+  );
+
+  addStyledExcelSheet(
+    workbook,
+    'Tenants',
+    [
+      { header: 'ID', key: 'id' },
+      { header: 'Property', key: 'property_name' },
+      { header: 'Room No', key: 'room_number' },
+      { header: 'Bed', key: 'bed_number' },
+      { header: 'Name', key: 'name' },
+      { header: 'Phone', key: 'phone' },
+      { header: 'Email', key: 'email' },
+      { header: 'ID Type', key: 'id_type' },
+      { header: 'ID Ref', key: 'id_detail' },
+      { header: 'Emergency Name', key: 'emergency_name' },
+      { header: 'Emergency Phone', key: 'emergency_phone' },
+      { header: 'Monthly Rent (INR)', key: 'rent' },
+      { header: 'Deposit (INR)', key: 'deposit' },
+      { header: 'Joined Date', key: 'joined_date' },
+      { header: 'Checkout Date', key: 'checkout_date' },
+      { header: 'Status', key: 'status' },
+    ],
+    tenants
+  );
+
+  addStyledExcelSheet(
+    workbook,
+    'Payments',
+    [
+      { header: 'ID', key: 'id' },
+      { header: 'Property', key: 'property_name' },
+      { header: 'Tenant', key: 'tenant_name' },
+      { header: 'Period', key: 'period' },
+      { header: 'Amount (INR)', key: 'amount' },
+      { header: 'Date', key: 'date' },
+      { header: 'Method', key: 'method' },
+      { header: 'Reference', key: 'ref' },
+      { header: 'Receipt No', key: 'receipt_no' },
+      { header: 'Status', key: 'status' },
+    ],
+    payments
+  );
+
+  addStyledExcelSheet(
+    workbook,
+    'Expenses',
+    [
+      { header: 'ID', key: 'id' },
+      { header: 'Property', key: 'property_name' },
+      { header: 'Category', key: 'category' },
+      { header: 'Amount (INR)', key: 'amount' },
+      { header: 'Date', key: 'date' },
+      { header: 'Note', key: 'note' },
+      { header: 'Created At', key: 'created_at' },
+    ],
+    expenses
+  );
+
+  const fileTag = propertyId ? `property-${propertyId}` : 'all-properties';
+  const fileName = `staydesk-backup-${fileTag}-${new Date().toISOString().slice(0, 10)}.xlsx`;
+
+  logAudit(req.user!.id, 'EXPORT_BACKUP', `Excel export (${propertyId ? `Property ID: ${propertyId}` : 'ALL'})`, req.ip);
+  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+  const buffer = await workbook.xlsx.writeBuffer();
+  res.send(Buffer.from(buffer));
 });
 
 // -------------------------------------------------------------

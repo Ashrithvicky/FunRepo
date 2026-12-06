@@ -13,6 +13,7 @@ import {
   AdminPermissions,
   AdminAccount,
   AdminSignupRequest,
+  SharingRentItem,
 } from '../types';
 
 // In Capacitor (Android/iOS APK), relative "/api" won't work because
@@ -142,6 +143,25 @@ export const api = {
     const res = await fetch(`${API_BASE}/properties/${propertyId}/restore`, {
       method: 'POST',
       headers: getAuthHeader(),
+    });
+    return handleResponse(res);
+  },
+
+  async getPropertySharingRents(propertyId: number): Promise<SharingRentItem[]> {
+    const res = await fetch(`${API_BASE}/superadmin/properties/${propertyId}/sharing-rents`, {
+      headers: getAuthHeader(),
+    });
+    return handleResponse(res);
+  },
+
+  async updatePropertySharingRents(
+    propertyId: number,
+    rates: Array<{ capacity: number; rentPerBed: number }>
+  ): Promise<{ sharing_rents: SharingRentItem[]; message: string }> {
+    const res = await fetch(`${API_BASE}/superadmin/properties/${propertyId}/sharing-rents`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify({ rates }),
     });
     return handleResponse(res);
   },
@@ -493,5 +513,29 @@ export const api = {
       throw new Error(msg);
     }
     return res.blob();
+  },
+
+  async saveBackupExcel(propertyId?: number): Promise<void> {
+    const blob = await this.downloadBackupExport(propertyId);
+    const headerBytes = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
+    const isValidXlsxZip = headerBytes[0] === 0x50 && headerBytes[1] === 0x4b; // 'PK' OOXML signature
+    if (!isValidXlsxZip) {
+      throw new Error(
+        'Backend returned non-Excel data (likely an un-restarted server still returning JSON). Restart the backend server and try again.'
+      );
+    }
+    const blobUrl = URL.createObjectURL(
+      new Blob([blob], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      })
+    );
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    const tag = propertyId ? `property-${propertyId}` : 'all-properties';
+    a.download = `staydesk-backup-${tag}-${new Date().toISOString().slice(0, 10)}.xlsx`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
   },
 };

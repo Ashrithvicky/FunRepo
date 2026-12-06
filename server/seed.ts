@@ -20,7 +20,7 @@ export function seedData() {
   `);
   superAdminStmt.run('Platform Administrator', 'superadmin@staydesk.in', superPassword, '+91 98765 00000', new Date().toISOString());
 
-  // 2. Create PG Admin (assigned 1-to-1 to Demo Property)
+  // 2. Create Property Admin (assigned 1-to-1 to Demo Property)
   const adminPassword = hashPassword('Admin@123');
   const defaultPermissions = JSON.stringify({
     canEditRentDeposit: true,

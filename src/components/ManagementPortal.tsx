@@ -40,7 +40,7 @@ interface ManagementPortalProps {
 }
 
 export const ManagementPortal: React.FC<ManagementPortalProps> = ({ onBackToPortfolio }) => {
-  const { user, activeProperty } = useAuth();
+  const { user, activeProperty, refreshProperties } = useAuth();
   const [currentTab, setCurrentTab] = useState<AdminTab>('dashboard');
 
   // Modals state
@@ -130,8 +130,8 @@ export const ManagementPortal: React.FC<ManagementPortalProps> = ({ onBackToPort
                 <p className="font-bold">Property Archived</p>
                 <p className="text-[11px] text-amber-800">
                   {user?.role === 'admin'
-                    ? 'This PG is archived and read-only for Admins. Ask your Super Admin to restore it.'
-                    : 'This PG is currently archived. Restore it from Portfolio Home to allow Admin edits.'}
+                    ? 'This property is archived and read-only for Admins. Ask your Super Admin to restore it.'
+                    : 'This property is currently archived. Restore it from Portfolio Home to allow Admin edits.'}
                 </p>
               </div>
             </div>
@@ -140,7 +140,7 @@ export const ManagementPortal: React.FC<ManagementPortalProps> = ({ onBackToPort
             <div className="text-center py-16 bg-white rounded-3xl border border-slate-200">
               <h2 className="text-lg font-bold text-slate-800">No properties assigned</h2>
               <p className="text-xs text-slate-500 mt-1">
-                Please contact the platform super administrator to assign a PG property.
+                Please contact the platform super administrator to assign a property.
               </p>
             </div>
           ) : (
@@ -255,12 +255,12 @@ export const ManagementPortal: React.FC<ManagementPortalProps> = ({ onBackToPort
                 </button>
               </div>
 
-              {/* Active PG Banner */}
+              {/* Active Property Banner */}
               {activeProperty && (
                 <div className="mx-3 px-3 py-2.5 rounded-xl bg-slate-800/80 border border-slate-700/60 flex items-center gap-2.5 shrink-0">
                   <Building className="w-4 h-4 text-brand-400 shrink-0" />
                   <div className="min-w-0">
-                    <span className="text-[10px] font-bold text-slate-400 block tracking-wider">Assigned PG</span>
+                    <span className="text-[10px] font-bold text-slate-400 block tracking-wider">Assigned Property</span>
                     <span className="text-xs font-bold text-white truncate block">{activeProperty.name}</span>
                   </div>
                 </div>
@@ -316,9 +316,11 @@ export const ManagementPortal: React.FC<ManagementPortalProps> = ({ onBackToPort
       {activeProperty && showRoomModal && (
         <RoomModal
           propertyId={activeProperty.id}
+          sharingRents={activeProperty.sharing_rents}
           onClose={() => setShowRoomModal(false)}
           onSuccess={() => {
             fetchModalData();
+            refreshProperties();
           }}
         />
       )}

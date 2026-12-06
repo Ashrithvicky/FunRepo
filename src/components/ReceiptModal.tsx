@@ -76,11 +76,11 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ payment, onClose }) 
               <BrandLogo
                 iconClassName="w-9 h-9 rounded-xl object-contain shadow-xs shrink-0"
                 textClassName="text-xl font-extrabold tracking-tight text-slate-900 block"
-                subtitle="PG & Hostel Management"
+                subtitle="Property & Tenant Management"
                 subtitleClassName="text-xs font-semibold text-slate-500 uppercase tracking-wider block"
               />
               <p className="text-xs text-slate-600 mt-2 font-medium">
-                {payment.property_name || 'StayDesk PG Platform'}
+                {payment.property_name || 'StayDesk Property Platform'}
               </p>
             </div>
             <div className="text-right">
@@ -124,7 +124,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ payment, onClose }) 
           {/* Disclaimer & Footer */}
           <div className="text-[11px] text-slate-400 leading-relaxed border-t border-slate-100 pt-4">
             <p>
-              This is an official computer-generated receipt from StayDesk PG Management. It validates receipt of rent dues recorded by property management.
+              This is an official computer-generated receipt from StayDesk Property Management. It validates receipt of rent dues recorded by property management.
             </p>
           </div>
         </div>

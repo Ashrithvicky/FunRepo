@@ -85,7 +85,7 @@ export const PropertyFormModal: React.FC<PropertyFormModalProps> = ({
               <Building2 className="w-4 h-4" />
             </span>
             <h3 className="font-bold text-slate-900 text-sm">
-              {editingProperty ? 'Edit PG Property' : 'Create New PG Property'}
+              {editingProperty ? 'Edit Property' : 'Create New Property'}
             </h3>
           </div>
           <button
@@ -101,7 +101,7 @@ export const PropertyFormModal: React.FC<PropertyFormModalProps> = ({
         <form onSubmit={handleSubmit} className="p-4 space-y-3 overflow-y-auto" aria-busy={saving}>
           <div>
             <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-              Property / PG Name *
+              Property Name *
             </label>
             <input
               type="text"
@@ -222,7 +222,7 @@ export const PropertyFormModal: React.FC<PropertyFormModalProps> = ({
           {/* 1-to-1 Admin Assignment */}
           <div>
             <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-              Appointed Admin (1 Admin per PG)
+              Appointed Admin (1 Admin per Property)
             </label>
             <StyledSelect
               value={form.adminId}

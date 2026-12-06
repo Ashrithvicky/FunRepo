@@ -3,7 +3,7 @@ import { Property } from '../../types';
 import { api } from '../../services/api';
 import { useToast } from '../../components/Toast';
 import { ButtonSpinner } from '../../components/LoadingStates';
-import { ShieldCheck, Database, HardDriveDownload } from 'lucide-react';
+import { ShieldCheck, Database, FileSpreadsheet } from 'lucide-react';
 
 interface BackupViewProps {
   property: Property;
@@ -16,16 +16,8 @@ export const BackupView: React.FC<BackupViewProps> = ({ property }) => {
   const handleExport = async () => {
     setExporting(true);
     try {
-      const blob = await api.downloadBackupExport(property.id);
-      const blobUrl = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = blobUrl;
-      a.download = `staydesk-backup-${property.id}-${Date.now()}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
-      showToast('Export downloaded successfully!');
+      await api.saveBackupExcel(property.id);
+      showToast('Excel backup downloaded successfully!');
     } catch (err: any) {
       showToast(err.message, 'error');
     } finally {
@@ -38,7 +30,7 @@ export const BackupView: React.FC<BackupViewProps> = ({ property }) => {
       <div>
         <h1 className="text-lg font-black text-slate-900 tracking-tight">Data Backup & Export</h1>
         <p className="text-[11px] text-slate-500 mt-0.5">
-          Export your complete property records into standard JSON format for archiving.
+          Export your complete property records into Excel (.xlsx) format for archiving.
         </p>
       </div>
 
@@ -50,7 +42,7 @@ export const BackupView: React.FC<BackupViewProps> = ({ property }) => {
           <div>
             <h2 className="text-base font-extrabold text-slate-900">Export Property Dataset</h2>
             <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
-              Downloads a timestamped snapshot of all rooms, beds, resident profiles, rent transactions, receipts, and expense ledgers for <strong>{property.name}</strong>.
+              Downloads a multi-sheet Excel (.xlsx) workbook of all rooms, beds, tenant profiles, rent transactions, receipts, and expense ledgers for <strong>{property.name}</strong>.
             </p>
           </div>
         </div>
@@ -61,7 +53,7 @@ export const BackupView: React.FC<BackupViewProps> = ({ property }) => {
             <span>Production Data Security</span>
           </div>
           <p className="text-[11px] leading-relaxed">
-            The generated backup contains operational tenant data. Store the file securely and restrict access to authorized personnel only. Full ID references are minimized according to data privacy guidelines.
+            The generated Excel workbook contains operational tenant data. Store the file securely and restrict access to authorized personnel only. Full ID references are minimized according to data privacy guidelines.
           </p>
         </div>
 
@@ -72,11 +64,11 @@ export const BackupView: React.FC<BackupViewProps> = ({ property }) => {
             className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {exporting ? (
-              <ButtonSpinner label="Generating Backup Archive..." />
+              <ButtonSpinner label="Generating Excel Workbook..." />
             ) : (
               <>
-                <HardDriveDownload className="w-4 h-4" />
-                <span>Download JSON Backup Archive</span>
+                <FileSpreadsheet className="w-4 h-4" />
+                <span>Download Excel Backup (.xlsx)</span>
               </>
             )}
           </button>

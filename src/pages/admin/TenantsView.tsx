@@ -114,7 +114,7 @@ export const TenantsView: React.FC<TenantsViewProps> = ({
               statusFilter === 'active' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Active Residents
+            Active Tenants
           </button>
           <button
             onClick={() => setStatusFilter('checkedout')}

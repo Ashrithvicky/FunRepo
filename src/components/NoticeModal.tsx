@@ -35,7 +35,7 @@ export const NoticeModal: React.FC<NoticeModalProps> = ({ propertyId, onClose, o
         message: form.message.trim(),
         priority: form.priority,
       });
-      showToast('Notice published to residents!');
+      showToast('Notice published to tenants!');
       onSuccess();
       onClose();
     } catch (err: any) {

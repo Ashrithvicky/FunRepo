@@ -29,17 +29,17 @@ main{min-width:0}.topbar{height:70px;background:#fff;border-bottom:1px solid var
 
 <div id="signInScreen" class="sign-in-screen">
   <div class="sign-in-card">
-    <div class="sign-in-brand"><div class="brand-icon">S</div><div><strong>StayDesk</strong><small>PG MANAGEMENT PLATFORM</small></div></div>
-    <div class="sign-in-intro"><h1>Welcome back</h1><p>Sign in to manage your PG or view your stay details.</p></div>
+    <div class="sign-in-brand"><div class="brand-icon">S</div><div><strong>StayDesk</strong><small>PROPERTY MANAGEMENT PLATFORM</small></div></div>
+    <div class="sign-in-intro"><h1>Welcome back</h1><p>Sign in to manage your property or view your stay details.</p></div>
     <div class="sign-in-field"><label for="signInRole">Sign in as</label>
       <select id="signInRole">
         <option value="tenant">User · Tenant</option>
-        <option value="admin">Admin · PG Admin / Manager</option>
+        <option value="admin">Admin · Property Admin / Manager</option>
         <option value="superadmin">Super Admin · Platform</option>
       </select>
     </div>
     <div class="sign-in-field" id="tenantPickerWrap"><label for="signInTenant">Demo tenant account</label><select id="signInTenant"></select></div>
-    <div class="sign-in-field" id="propertyPickerWrap"><label for="signInProperty">Property access</label><select id="signInProperty"><option value="all">All assigned PGs</option><option value="pg1">PG 1 · Demo Property</option><option value="pg2">PG 2 · Katpadi</option></select><small>One admin account can manage multiple PG properties.</small></div>
+    <div class="sign-in-field" id="propertyPickerWrap"><label for="signInProperty">Property access</label><select id="signInProperty"><option value="all">All assigned Properties</option><option value="pg1">Property 1 · Demo Property</option><option value="pg2">Property 2 · Katpadi</option></select><small>One admin account can manage multiple properties.</small></div>
     <div class="sign-in-field"><label for="signInEmail">Email / username</label><input id="signInEmail" autocomplete="username" placeholder="demo@staydesk.in" value="demo@staydesk.in"></div>
     <div class="sign-in-field"><label for="signInPassword">Password</label><input id="signInPassword" type="password" autocomplete="current-password" placeholder="Demo only — no real password required" value="demo123"></div>
     <button class="btn primary sign-in-submit" onclick="demoSignIn()">Continue to StayDesk →</button>
@@ -67,7 +67,7 @@ main{min-width:0}.topbar{height:70px;background:#fff;border-bottom:1px solid var
 
 <div class="app" id="adminApp">
 <aside class="sidebar">
- <div class="brand"><div class="brand-icon">S</div><div><strong>StayDesk</strong><small>PG MANAGEMENT</small></div></div>
+ <div class="brand"><div class="brand-icon">S</div><div><strong>StayDesk</strong><small>PROPERTY MANAGEMENT</small></div></div>
  <div><div class="nav-label">Workspace</div><nav class="nav" id="nav">
   <button class="active" data-page="dashboard"><span class="ico">▦</span>Dashboard</button>
   <button data-page="rooms"><span class="ico">▤</span>Rooms & beds</button>
@@ -80,10 +80,10 @@ main{min-width:0}.topbar{height:70px;background:#fff;border-bottom:1px solid var
  <div class="side-bottom">StayDesk local prototype<br>Records stay on this browser/device.<br>Not yet secure for real tenant data.</div>
 </aside>
 <main>
- <header class="topbar"><div class="crumb" id="crumb">Dashboard</div><div class="top-right"><div class="avatar">SD</div><div class="admin">PG Workspace<small>Local demo mode</small></div><button class="btn small" onclick="demoLogout()" aria-label="Sign out of admin account">↪ Sign out</button></div></header>
+ <header class="topbar"><div class="crumb" id="crumb">Dashboard</div><div class="top-right"><div class="avatar">SD</div><div class="admin">Property Workspace<small>Local demo mode</small></div><button class="btn small" onclick="demoLogout()" aria-label="Sign out of admin account">↪ Sign out</button></div></header>
  <div class="content">
   <section id="dashboardPage" class="page">
-   <div class="heading"><div><h1>Good evening 👋</h1><p>Here's your PG's occupancy, rent and cash flow at a glance.</p></div><div class="actions"><button class="btn" onclick="exportData()">Export backup</button><button class="btn primary" onclick="openModal('tenant')">＋ Add tenant</button></div></div>
+   <div class="heading"><div><h1>Good evening 👋</h1><p>Here's your property's occupancy, rent and cash flow at a glance.</p></div><div class="actions"><button class="btn" onclick="exportData()">Export backup</button><button class="btn primary" onclick="openModal('tenant')">＋ Add tenant</button></div></div>
    <div class="stats" id="dashStats"></div>
    <div class="grid2">
     <div class="card"><div class="card-head"><div><h2>Rent collection overview</h2><p>Current selected month</p></div><button class="link-btn" onclick="navigate('rent')">View payments →</button></div><div class="report-grid" id="dashRent"></div></div>
@@ -266,7 +266,7 @@ function demoSignIn(){
   navigate('dashboard');
   document.getElementById('adminPropertyWrap')?.classList.remove('hidden');
   const adminLabel=document.querySelector('.topbar .admin');
-  if(adminLabel)adminLabel.innerHTML=`PG Admin<small>${currentProperty==='all'?'All assigned PGs':currentProperty==='pg1'?'PG 1 · Demo Property':'PG 2 · Katpadi'} · Demo mode</small>`;
+  if(adminLabel)adminLabel.innerHTML=`Property Admin<small>${currentProperty==='all'?'All assigned Properties':currentProperty==='pg1'?'Property 1 · Demo Property':'Property 2 · Katpadi'} · Demo mode</small>`;
   renderAll();
  }
 }
@@ -290,8 +290,8 @@ function renderTenantPortal(){
  document.getElementById('tenantPayments').innerHTML=pays.length?pays.map(x=>`<tr><td>${esc(x.period)}</td><td>${esc(x.date)}</td><td><strong>${money(x.amount)}</strong></td><td>${esc(x.method)}</td><td><button class="btn small" onclick="printReceipt(${x.id})">Print receipt</button></td></tr>`).join(''):emptyRow(5,'No payment records yet.');
 }
 function renderSuperAdminPortal(){
- document.getElementById('superStats').innerHTML=[stat('Properties',2,'▤','Illustrative demo setup'),stat('PG admins',1,'♙','One admin can manage multiple PGs'),stat('Active tenants',activeTenants().length,'♧','Sample records only'),stat('Platform status','Demo','✓','No real user accounts connected')].join('');
- document.getElementById('superPropertyRows').innerHTML=`<tr><td><strong>PG 1 · Demo Property</strong><span class="sub">Property ID: pg1</span></td><td>Demo admin</td><td>${activeTenants().length}</td><td>${badge('active')}</td><td><button class="btn small" onclick="toast('Property management requires secure backend support.')">Manage</button></td></tr><tr><td><strong>PG 2 · Katpadi</strong><span class="sub">Property ID: pg2</span></td><td>Demo admin</td><td>—</td><td>${badge('active')}</td><td><button class="btn small" onclick="toast('Property management requires secure backend support.')">Manage</button></td></tr>`;
+ document.getElementById('superStats').innerHTML=[stat('Properties',2,'▤','Illustrative demo setup'),stat('Property admins',1,'♙','One admin can manage multiple properties'),stat('Active tenants',activeTenants().length,'♧','Sample records only'),stat('Platform status','Demo','✓','No real user accounts connected')].join('');
+ document.getElementById('superPropertyRows').innerHTML=`<tr><td><strong>Property 1 · Demo Property</strong><span class="sub">Property ID: pg1</span></td><td>Demo admin</td><td>${activeTenants().length}</td><td>${badge('active')}</td><td><button class="btn small" onclick="toast('Property management requires secure backend support.')">Manage</button></td></tr><tr><td><strong>Property 2 · Katpadi</strong><span class="sub">Property ID: pg2</span></td><td>Demo admin</td><td>—</td><td>${badge('active')}</td><td><button class="btn small" onclick="toast('Property management requires secure backend support.')">Manage</button></td></tr>`;
 }
 
 function renderAll(){renderDashboard();renderRooms();renderTenants();renderRent();renderReminders();renderReports();renderRoommateView()}
@@ -303,7 +303,7 @@ function exportData(){const blob=new Blob([JSON.stringify({exportedAt:new Date()
 function printReceipt(id){
  const p=data.payments.find(x=>x.id===Number(id));if(!p)return;const t=tenantOf(p.tenantId),r=roomOf(t?.roomId);
  const w=window.open('','_blank','width=700,height=700');if(!w)return toast('Allow pop-ups to print receipts.');
- w.document.write(`<!doctype html><html><head><title>StayDesk Receipt ${esc(p.ref)}</title><meta name="viewport" content="width=device-width"><style>body{font:15px Arial;color:#182238;padding:35px;max-width:680px;margin:auto}.head{display:flex;justify-content:space-between;border-bottom:2px solid #4776e6;padding-bottom:18px}.muted{color:#667085;font-size:13px}.box{border:1px solid #dfe5ef;border-radius:10px;padding:20px;margin-top:22px}.row{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #eef0f4}.row:last-child{border:0}.amount{font-size:25px;font-weight:bold;color:#16856b}.foot{margin-top:35px;color:#667085;font-size:12px}@media print{button{display:none}}</style></head><body><div class="head"><div><h1>StayDesk</h1><div class="muted">PG rent payment receipt</div></div><div style="text-align:right"><strong>${esc(p.ref)}</strong><div class="muted">Payment date: ${esc(p.date)}</div></div></div><div class="box"><div class="row"><span>Received from</span><strong>${esc(t?.name||'Former tenant')}</strong></div><div class="row"><span>Room / bed</span><strong>${esc(r?.number||'—')} / ${esc(t?.bed||'—')}</strong></div><div class="row"><span>Rent period</span><strong>${esc(p.period)}</strong></div><div class="row"><span>Payment method</span><strong>${esc(p.method)}</strong></div><div class="row"><span>Amount received</span><strong class="amount">${money(p.amount)}</strong></div></div><p class="foot">This receipt records a payment entered into StayDesk. Please retain it for your records. This is a locally generated receipt and is not a tax invoice.</p><button onclick="window.print()">Print / Save as PDF</button></body></html>`);w.document.close();setTimeout(()=>w.print(),300);
+ w.document.write(`<!doctype html><html><head><title>StayDesk Receipt ${esc(p.ref)}</title><meta name="viewport" content="width=device-width"><style>body{font:15px Arial;color:#182238;padding:35px;max-width:680px;margin:auto}.head{display:flex;justify-content:space-between;border-bottom:2px solid #4776e6;padding-bottom:18px}.muted{color:#667085;font-size:13px}.box{border:1px solid #dfe5ef;border-radius:10px;padding:20px;margin-top:22px}.row{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #eef0f4}.row:last-child{border:0}.amount{font-size:25px;font-weight:bold;color:#16856b}.foot{margin-top:35px;color:#667085;font-size:12px}@media print{button{display:none}}</style></head><body><div class="head"><div><h1>StayDesk</h1><div class="muted">Property rent payment receipt</div></div><div style="text-align:right"><strong>${esc(p.ref)}</strong><div class="muted">Payment date: ${esc(p.date)}</div></div></div><div class="box"><div class="row"><span>Received from</span><strong>${esc(t?.name||'Former tenant')}</strong></div><div class="row"><span>Room / bed</span><strong>${esc(r?.number||'—')} / ${esc(t?.bed||'—')}</strong></div><div class="row"><span>Rent period</span><strong>${esc(p.period)}</strong></div><div class="row"><span>Payment method</span><strong>${esc(p.method)}</strong></div><div class="row"><span>Amount received</span><strong class="amount">${money(p.amount)}</strong></div></div><p class="foot">This receipt records a payment entered into StayDesk. Please retain it for your records. This is a locally generated receipt and is not a tax invoice.</p><button onclick="window.print()">Print / Save as PDF</button></body></html>`);w.document.close();setTimeout(()=>w.print(),300);
 }
 function openModal(type,id=null,roomPreset=null){
  const editing=type==='tenant'&&id?tenantOf(id):null;let title='',fields='';

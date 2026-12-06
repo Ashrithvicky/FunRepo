@@ -105,7 +105,7 @@ export const RaiseRequestModal: React.FC<RaiseRequestModalProps> = ({ onClose, o
             </div>
             <div>
               <h3 id="raise-request-title" className="text-sm font-extrabold text-slate-900 tracking-tight leading-tight">
-                Raise Stay Request
+                Raise Tenant Request
               </h3>
               <p className="text-[11px] font-semibold text-slate-500">
                 Submit a request to property management

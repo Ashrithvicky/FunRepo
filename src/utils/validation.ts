@@ -33,10 +33,29 @@ export const formatIndianDate = (dateStr: string | undefined | null): string => 
   return trimmed;
 };
 
-export const formatRentPeriod = (period?: string | null): string => {
+export const formatRentPeriod = (
+  period?: string | null,
+  monthStyle: 'short' | 'long' = 'short'
+): string => {
   if (!period) return '—';
   const clean = period.trim();
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const months =
+    monthStyle === 'long'
+      ? [
+          'January',
+          'February',
+          'March',
+          'April',
+          'May',
+          'June',
+          'July',
+          'August',
+          'September',
+          'October',
+          'November',
+          'December',
+        ]
+      : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   // Match YYYY-MM (e.g. 2026-11 -> Nov 2026)
   const yyyyMmMatch = clean.match(/^(\d{4})-(\d{1,2})$/);

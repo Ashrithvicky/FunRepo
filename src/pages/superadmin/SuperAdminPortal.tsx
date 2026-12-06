@@ -8,6 +8,7 @@ import { useToast } from '../../components/Toast';
 import { ConfirmModal } from '../../components/ConfirmModal';
 import { CardSkeleton, InlineSpinner } from '../../components/LoadingStates';
 import { PropertyFormModal } from './PropertyFormModal';
+import { SharingRentModal } from './SharingRentModal';
 import {
   AppointAdminModal,
   ApproveSignupModal,
@@ -18,6 +19,8 @@ import {
   Building2,
   CreditCard,
   Edit2,
+  FileSpreadsheet,
+  IndianRupee,
   Mail,
   MapPin,
   Phone,
@@ -43,7 +46,7 @@ export const SuperAdminPortal: React.FC = () => {
   const { switchProperty, refreshProperties } = useAuth();
   const { showToast } = useToast();
 
-  // When a PG is selected, show the full Admin-replicated ManagementPortal for that PG
+  // When a property is selected, show the full Admin-replicated ManagementPortal for that property
   const [selectedPropertyId, setSelectedPropertyId] = useState<number | null>(null);
 
   const [section, setSection] = useState<PortfolioSection>('properties');
@@ -54,10 +57,12 @@ export const SuperAdminPortal: React.FC = () => {
   const [requests, setRequests] = useState<AdminSignupRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [exportingPortfolio, setExportingPortfolio] = useState(false);
 
   // Modals
   const [showPropertyModal, setShowPropertyModal] = useState(false);
   const [editingProperty, setEditingProperty] = useState<Property | null>(null);
+  const [sharingRentProperty, setSharingRentProperty] = useState<Property | null>(null);
   const [showAppointAdmin, setShowAppointAdmin] = useState(false);
   const [approvingRequest, setApprovingRequest] = useState<AdminSignupRequest | null>(null);
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirmAction | null>(null);
@@ -88,9 +93,21 @@ export const SuperAdminPortal: React.FC = () => {
     await Promise.all([loadPortfolio(), refreshProperties()]);
   };
 
-  const handleOpenPG = (prop: Property) => {
+  const handleOpenProperty = (prop: Property) => {
     switchProperty(prop.id, prop);
     setSelectedPropertyId(prop.id);
+  };
+
+  const handleExportPortfolioExcel = async () => {
+    setExportingPortfolio(true);
+    try {
+      await api.saveBackupExcel();
+      showToast('All-properties Excel backup downloaded successfully!');
+    } catch (err: any) {
+      showToast(err.message || 'Failed to export Excel backup', 'error');
+    } finally {
+      setExportingPortfolio(false);
+    }
   };
 
   const handleArchiveRestore = (prop: Property) => {
@@ -125,8 +142,8 @@ export const SuperAdminPortal: React.FC = () => {
     setPendingConfirm({
       title: nextActive ? `Activate ${admin.name}?` : `Suspend ${admin.name}?`,
       message: nextActive
-        ? `Restore ${admin.name}'s Admin account so they can be assigned to a PG?`
-        : `Suspend ${admin.name} and remove them from their Admin position? They will be unassigned from their PG and logged out immediately without affecting tenant data.`,
+        ? `Restore ${admin.name}'s Admin account so they can be assigned to a property?`
+        : `Suspend ${admin.name} and remove them from their Admin position? They will be unassigned from their property and logged out immediately without affecting tenant data.`,
       confirmLabel: nextActive ? 'Activate' : 'Suspend',
       variant: nextActive ? 'emerald' : 'danger',
       action: async () => {
@@ -165,7 +182,7 @@ export const SuperAdminPortal: React.FC = () => {
     });
   };
 
-  // Single PG Management Replica View
+  // Single Property Management Replica View
   if (selectedPropertyId !== null) {
     return (
       <ManagementPortal
@@ -202,11 +219,11 @@ export const SuperAdminPortal: React.FC = () => {
                 </div>
                 <div className="text-right shrink-0">
                   <span className="text-lg font-black leading-none block">{activeProperties.length}</span>
-                  <span className="text-[10px] text-slate-300 font-semibold">Active PGs</span>
+                  <span className="text-[10px] text-slate-300 font-semibold">Active Properties</span>
                 </div>
               </div>
               <p className="text-[11px] text-slate-300 leading-snug">
-                Manage your PG properties, payment details, and appointed Admins. Tap any PG to open its full management suite.
+                Manage your properties, payment details, and appointed Admins. Tap any property to open its full management suite.
               </p>
             </div>
 
@@ -263,23 +280,38 @@ export const SuperAdminPortal: React.FC = () => {
               </div>
             ) : section === 'properties' ? (
               <div className="space-y-3">
-                {/* Properties Header + Add Button */}
-                <div className="flex items-center justify-between gap-2">
-                  <div>
+                {/* Properties Header + Actions */}
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="min-w-0">
                     <h2 className="text-sm font-extrabold text-slate-900">List Properties</h2>
-                    <p className="text-[11px] text-slate-500">Create, edit, archive or open a PG</p>
+                    <p className="text-[11px] text-slate-500">Create, edit, archive or open a property</p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingProperty(null);
-                      setShowPropertyModal(true);
-                    }}
-                    className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-sm transition active:scale-95 shrink-0 whitespace-nowrap"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Add Property</span>
-                  </button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={handleExportPortfolioExcel}
+                      disabled={exportingPortfolio}
+                      className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold text-xs transition active:scale-95 shrink-0 whitespace-nowrap disabled:opacity-50"
+                    >
+                      {exportingPortfolio ? (
+                        <InlineSpinner size={12} />
+                      ) : (
+                        <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
+                      )}
+                      <span>Export Excel</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingProperty(null);
+                        setShowPropertyModal(true);
+                      }}
+                      className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-sm transition active:scale-95 shrink-0 whitespace-nowrap"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add Property</span>
+                    </button>
+                  </div>
                 </div>
 
                 {/* Active | Archived Filter */}
@@ -311,7 +343,7 @@ export const SuperAdminPortal: React.FC = () => {
                 {visibleProperties.length === 0 ? (
                   <div className="py-10 text-center bg-white rounded-2xl border border-slate-200 text-slate-400 text-xs font-medium">
                     {propertyTab === 'active'
-                      ? 'No active PG properties yet. Tap Add Property to create one.'
+                      ? 'No active properties yet. Tap Add Property to create one.'
                       : 'No archived properties.'}
                   </div>
                 ) : (
@@ -389,27 +421,40 @@ export const SuperAdminPortal: React.FC = () => {
                                 <span className="text-emerald-600">{prop.active_tenants || 0} Tenants</span>
                               </span>
                             </div>
+
+                            {prop.sharing_rents && prop.sharing_rents.length > 0 && (
+                              <div className="flex flex-wrap gap-1 pt-1 border-t border-slate-200/70">
+                                {prop.sharing_rents.map((sr) => (
+                                  <span
+                                    key={sr.capacity}
+                                    className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-slate-700"
+                                  >
+                                    {sr.capacity}-Sharing: ₹{sr.rent_per_bed.toLocaleString('en-IN')}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
                           </div>
 
                           {/* Property Actions */}
                           <div className="flex items-center justify-between gap-2 pt-1">
-                            <div className="flex items-center gap-1.5">
+                            <div className="grid grid-cols-3 gap-1.5 flex-1 min-w-0">
                               <button
                                 type="button"
                                 onClick={() => {
                                   setEditingProperty(prop);
                                   setShowPropertyModal(true);
                                 }}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] transition"
+                                className="inline-flex items-center justify-center gap-1 px-1.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] whitespace-nowrap transition"
                               >
-                                <Edit2 className="w-3 h-3" />
+                                <Edit2 className="w-3 h-3 shrink-0" />
                                 <span>Edit</span>
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleArchiveRestore(prop)}
                                 disabled={busyId === `prop-${prop.id}`}
-                                className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-bold text-[11px] transition disabled:opacity-50 ${
+                                className={`inline-flex items-center justify-center gap-1 px-1.5 py-1.5 rounded-lg font-bold text-[11px] whitespace-nowrap transition disabled:opacity-50 ${
                                   isArchived
                                     ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'
                                     : 'bg-amber-50 hover:bg-amber-100 text-amber-700'
@@ -418,20 +463,28 @@ export const SuperAdminPortal: React.FC = () => {
                                 {busyId === `prop-${prop.id}` ? (
                                   <InlineSpinner size={12} />
                                 ) : isArchived ? (
-                                  <RotateCcw className="w-3 h-3" />
+                                  <RotateCcw className="w-3 h-3 shrink-0" />
                                 ) : (
-                                  <Archive className="w-3 h-3" />
+                                  <Archive className="w-3 h-3 shrink-0" />
                                 )}
                                 <span>{isArchived ? 'Restore' : 'Archive'}</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setSharingRentProperty(prop)}
+                                className="inline-flex items-center justify-center gap-1 px-1.5 py-1.5 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold text-[11px] whitespace-nowrap transition"
+                              >
+                                <IndianRupee className="w-3 h-3 shrink-0" />
+                                <span>Edit Rent</span>
                               </button>
                             </div>
 
                             <button
                               type="button"
-                              onClick={() => handleOpenPG(prop)}
+                              onClick={() => handleOpenProperty(prop)}
                               className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-sm transition active:scale-95 shrink-0"
                             >
-                              <span>Open PG</span>
+                              <span>Open Property</span>
                               <ArrowRight className="w-3.5 h-3.5" />
                             </button>
                           </div>
@@ -446,7 +499,7 @@ export const SuperAdminPortal: React.FC = () => {
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <h2 className="text-sm font-extrabold text-slate-900">Admin Management</h2>
-                    <p className="text-[11px] text-slate-500">Appoint & assign 1 PG per Admin</p>
+                    <p className="text-[11px] text-slate-500">Appoint & assign 1 Property per Admin</p>
                   </div>
                   <button
                     type="button"
@@ -490,7 +543,7 @@ export const SuperAdminPortal: React.FC = () => {
 
                         <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-[11px]">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-slate-500 font-semibold">Assigned PG:</span>
+                            <span className="text-slate-500 font-semibold">Assigned Property:</span>
                             <span className="font-bold text-slate-800 truncate">
                               {admin.assigned_property_name || 'Unassigned'}
                               {admin.assigned_property_status === 'archived' ? ' (Archived)' : ''}
@@ -593,7 +646,7 @@ export const SuperAdminPortal: React.FC = () => {
                               onClick={() => setApprovingRequest(reqItem)}
                               className="px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-sm transition active:scale-95"
                             >
-                              Approve & Assign PG
+                              Approve & Assign Property
                             </button>
                           </div>
                         )}
@@ -616,6 +669,14 @@ export const SuperAdminPortal: React.FC = () => {
             setShowPropertyModal(false);
             setEditingProperty(null);
           }}
+          onSuccess={refreshAll}
+        />
+      )}
+
+      {sharingRentProperty && (
+        <SharingRentModal
+          property={sharingRentProperty}
+          onClose={() => setSharingRentProperty(null)}
           onSuccess={refreshAll}
         />
       )}

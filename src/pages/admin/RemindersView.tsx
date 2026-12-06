@@ -4,6 +4,8 @@ import { api } from '../../services/api';
 import { useToast } from '../../components/Toast';
 import { CardSkeleton } from '../../components/LoadingStates';
 import { MonthYearPicker } from '../../components/MonthYearPicker';
+import { RemindAllModal } from '../../components/RemindAllModal';
+import { formatRentPeriod } from '../../utils/validation';
 import { MessageCircle, CheckCircle2, Printer } from 'lucide-react';
 
 interface RemindersViewProps {
@@ -17,6 +19,7 @@ export const RemindersView: React.FC<RemindersViewProps> = ({ property, onViewRe
   const [reminders, setReminders] = useState<ReminderTenant[]>([]);
   const [recentPayments, setRecentPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
+  const [showRemindAllModal, setShowRemindAllModal] = useState(false);
 
   const loadData = async () => {
     setLoading(true);
@@ -71,18 +74,28 @@ export const RemindersView: React.FC<RemindersViewProps> = ({ property, onViewRe
 
       {/* Outstanding Rent Cards */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3" aria-busy={loading}>
-        <div className="flex flex-col gap-1">
-          <div>
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
             <h2 className="text-sm font-extrabold text-slate-900">
               Outstanding Balances ({pendingReminders.length} Pending)
             </h2>
             <p className="text-[11px] text-slate-500">
-              Tenants who have not cleared rent for {period}
+              Tenants who have not cleared rent for {formatRentPeriod(period)}
             </p>
+            <span className="text-[11px] font-bold text-emerald-600 mt-0.5 block">
+              {fullyPaidReminders.length} Tenants Fully Paid
+            </span>
           </div>
-          <span className="text-[11px] font-bold text-emerald-600">
-            {fullyPaidReminders.length} Residents Fully Paid
-          </span>
+          {!loading && pendingReminders.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowRemindAllModal(true)}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-[11px] shadow-sm transition active:scale-95 shrink-0 whitespace-nowrap"
+            >
+              <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+              <span>Remind All</span>
+            </button>
+          )}
         </div>
 
         {loading ? (
@@ -92,7 +105,7 @@ export const RemindersView: React.FC<RemindersViewProps> = ({ property, onViewRe
         ) : pendingReminders.length === 0 ? (
           <div className="py-6 text-center rounded-2xl bg-emerald-50 border border-emerald-100 text-emerald-800 font-semibold text-xs flex items-center justify-center gap-2 px-3">
             <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>All residents have paid their rent for {period}!</span>
+            <span>All tenants have paid their rent for {formatRentPeriod(period)}!</span>
           </div>
         ) : (
           <div className="space-y-2.5">
@@ -149,7 +162,7 @@ export const RemindersView: React.FC<RemindersViewProps> = ({ property, onViewRe
               <div key={p.id} className="py-2.5 first:pt-1 last:pb-1 flex items-center justify-between gap-2.5">
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="font-bold text-xs text-slate-900 truncate">{p.tenant_name || 'Resident'}</span>
+                    <span className="font-bold text-xs text-slate-900 truncate">{p.tenant_name || 'Tenant'}</span>
                     <span className="font-mono font-bold text-[10px] text-brand-700">{p.receipt_no}</span>
                   </div>
                   <div className="text-[11px] text-slate-500 mt-0.5">
@@ -168,6 +181,14 @@ export const RemindersView: React.FC<RemindersViewProps> = ({ property, onViewRe
           </div>
         )}
       </div>
+      {showRemindAllModal && (
+        <RemindAllModal
+          property={property}
+          period={period}
+          unpaidTenants={pendingReminders}
+          onClose={() => setShowRemindAllModal(false)}
+        />
+      )}
     </div>
   );
 };

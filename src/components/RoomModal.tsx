@@ -2,26 +2,40 @@ import React, { useState } from 'react';
 import { X, BedDouble } from 'lucide-react';
 import { useToast } from './Toast';
 import { api } from '../services/api';
+import { SharingRentItem } from '../types';
 import { StyledSelect } from './StyledSelect';
 import { ButtonSpinner } from './LoadingStates';
 
 interface RoomModalProps {
   propertyId: number;
+  sharingRents?: SharingRentItem[];
   onClose: () => void;
   onSuccess: () => void;
 }
 
-export const RoomModal: React.FC<RoomModalProps> = ({ propertyId, onClose, onSuccess }) => {
+export const RoomModal: React.FC<RoomModalProps> = ({
+  propertyId,
+  sharingRents = [],
+  onClose,
+  onSuccess,
+}) => {
   const { showToast } = useToast();
   const [loading, setLoading] = useState(false);
+
+  const getRateForCapacity = (cap: number) =>
+    sharingRents.find((item) => item.capacity === cap)?.rent_per_bed;
+
+  const initialRate = getRateForCapacity(2) ?? 6500;
   const [form, setForm] = useState({
     roomNumber: '',
     floor: 1,
     capacity: 2,
-    rentPerBed: 6500,
+    rentPerBed: initialRate,
     roomType: 'Non-AC',
     hasBathroom: true,
   });
+
+  const configuredRateForSelected = getRateForCapacity(form.capacity);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -101,7 +115,15 @@ export const RoomModal: React.FC<RoomModalProps> = ({ propertyId, onClose, onSuc
               <StyledSelect
                 className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500"
                 value={form.capacity}
-                onValueChange={(capacity) => setForm({ ...form, capacity: Number(capacity) })}
+                onValueChange={(capacity) => {
+                  const nextCap = Number(capacity);
+                  const nextRate = getRateForCapacity(nextCap);
+                  setForm((prev) => ({
+                    ...prev,
+                    capacity: nextCap,
+                    rentPerBed: nextRate !== undefined ? nextRate : prev.rentPerBed,
+                  }));
+                }}
               >
                 {[1, 2, 3, 4, 5, 6, 8].map((n) => (
                   <option key={n} value={n}>
@@ -122,6 +144,11 @@ export const RoomModal: React.FC<RoomModalProps> = ({ propertyId, onClose, onSuc
                 value={form.rentPerBed}
                 onChange={(e) => setForm({ ...form, rentPerBed: Number(e.target.value) })}
               />
+              {configuredRateForSelected !== undefined && (
+                <p className="text-[10px] font-semibold text-brand-700 mt-1">
+                  Super Admin {form.capacity}-Sharing rate: ₹{configuredRateForSelected.toLocaleString('en-IN')}
+                </p>
+              )}
             </div>
           </div>
 

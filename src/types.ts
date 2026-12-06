@@ -29,6 +29,12 @@ export interface User {
   permissions?: AdminPermissions;
 }
 
+export interface SharingRentItem {
+  capacity: number;
+  rent_per_bed: number;
+  room_count: number;
+}
+
 export interface Property {
   id: number;
   name: string;
@@ -47,6 +53,7 @@ export interface Property {
   admin_active?: number;
   room_count?: number;
   active_tenants?: number;
+  sharing_rents?: SharingRentItem[];
   created_at?: string;
 }
 

@@ -388,7 +388,7 @@ export const TenantPortal: React.FC = () => {
           className="py-2 px-3 rounded-xl bg-brand-600 text-white text-xs font-bold shadow-xs flex items-center justify-center gap-1.5"
         >
           <ClipboardList className="w-3.5 h-3.5 text-white shrink-0" />
-          <span>Stay Request</span>
+          <span>Tenant Requests</span>
         </button>
       </div>
 
@@ -870,7 +870,7 @@ export const TenantPortal: React.FC = () => {
 
             <div>
               <h3 className="text-lg font-extrabold text-slate-900">Pay Monthly Rent via UPI</h3>
-              <p className="text-xs text-slate-500 mt-1">Scan QR or transfer to PG Account</p>
+              <p className="text-xs text-slate-500 mt-1">Scan QR or transfer to Property Account</p>
             </div>
 
             {/* Simulated QR Box */}

@@ -33,7 +33,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
     phone: user?.phone || '9876543210',
     emergencyPhone: '9876543211',
     email: user?.email || 'arun@staydesk.in',
-    pgName: activeProperty?.name || 'StayDesk Living PG',
+    propertyName: activeProperty?.name || 'StayDesk Property',
   });
 
   // Profile Edit State
@@ -71,7 +71,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
               phone: data.phone || user?.phone || '9876543210',
               emergencyPhone: data.emergency_phone || '9876543211',
               email: data.email || user?.email || 'arun@staydesk.in',
-              pgName: data.property_name || activeProperty?.name || 'StayDesk Living PG',
+              propertyName: data.property_name || activeProperty?.name || 'StayDesk Property',
             });
           }
         })
@@ -234,7 +234,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
                 {user?.role === 'tenant'
                   ? 'Tenant Account'
                   : user?.role === 'admin'
-                  ? 'PG Admin Account'
+                  ? 'Property Admin Account'
                   : 'Super Admin Account'}
               </p>
             </div>
@@ -268,7 +268,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
                 </span>
               </div>
               <p className="text-[11px] font-semibold text-brand-600 mt-0.5 truncate">
-                {profileData.pgName}
+                {profileData.propertyName}
               </p>
             </div>
           </div>

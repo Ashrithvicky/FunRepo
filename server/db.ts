@@ -180,6 +180,16 @@ export function initDb() {
       FOREIGN KEY (assigned_property_id) REFERENCES properties(id) ON DELETE SET NULL
     );
 
+    CREATE TABLE IF NOT EXISTS property_sharing_rents (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      property_id INTEGER NOT NULL,
+      capacity INTEGER NOT NULL CHECK(capacity >= 1 AND capacity <= 12),
+      rent_per_bed REAL NOT NULL CHECK(rent_per_bed >= 0),
+      updated_at TEXT NOT NULL,
+      FOREIGN KEY (property_id) REFERENCES properties(id) ON DELETE CASCADE,
+      UNIQUE(property_id, capacity)
+    );
+
     CREATE TABLE IF NOT EXISTS audit_logs (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id INTEGER,
@@ -199,6 +209,7 @@ export function initDb() {
     CREATE INDEX IF NOT EXISTS idx_complaints_property ON complaints(property_id);
     CREATE INDEX IF NOT EXISTS idx_stay_requests_tenant ON stay_requests(tenant_id);
     CREATE INDEX IF NOT EXISTS idx_stay_requests_property ON stay_requests(property_id);
+    CREATE INDEX IF NOT EXISTS idx_sharing_rents_property ON property_sharing_rents(property_id);
   `);
 
   migrateOwnerRoleToAdmin();
