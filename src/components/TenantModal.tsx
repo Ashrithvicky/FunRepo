@@ -124,7 +124,7 @@ export const TenantModal: React.FC<TenantModalProps> = ({
         });
         showToast('Tenant details updated successfully');
       } else {
-        await api.addTenant(propertyId, {
+        const created = await api.addTenant(propertyId, {
           roomId: selectedRoomId,
           bedId: form.bedId,
           name: form.name.trim(),
@@ -137,7 +137,11 @@ export const TenantModal: React.FC<TenantModalProps> = ({
           emergency_phone: form.emergencyPhone.trim(),
           createPortalAccount: form.createPortalAccount,
         });
-        showToast(`Tenant ${form.name} checked in successfully!`);
+        showToast(
+          created.temporaryPassword
+            ? `Tenant ${form.name} checked in. Temporary portal password: ${created.temporaryPassword} - share it securely; it will not be shown again.`
+            : `Tenant ${form.name} checked in successfully!`
+        );
       }
       onSuccess();
       onClose();
@@ -381,7 +385,7 @@ export const TenantModal: React.FC<TenantModalProps> = ({
                   checked={form.createPortalAccount}
                   onChange={(e) => setForm({ ...form, createPortalAccount: e.target.checked })}
                 />
-                Create Tenant Portal sign-in credentials (password defaults to <code>Tenant@123</code>)
+                Create Tenant Portal sign-in credentials (a one-time temporary password is shown after check-in)
               </label>
             </div>
           )}

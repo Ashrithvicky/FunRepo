@@ -1,6 +1,7 @@
 node_modules/
 dist/
 data/
+backend/data/
 *.db
 *.db-wal
 *.db-shm
@@ -10,3 +11,5 @@ data/
 .env
 .env.local
 .vscode/
+dist-saas
+*.apk

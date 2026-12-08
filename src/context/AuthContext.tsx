@@ -58,6 +58,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signIn = async (email: string, pass: string, expectedRole?: User['role']) => {
     const { token: newToken, user: newUser } = await api.signIn(email, pass);
     if (expectedRole && newUser.role !== expectedRole) {
+      localStorage.removeItem('staydesk_refresh');
       const roleName = newUser.role === 'superadmin' ? 'Super Admin' : newUser.role === 'admin' ? 'Admin' : 'Tenant';
       throw new Error('This account is registered as a ' + roleName + '. Please use the matching sign-in page.');
     }
@@ -77,18 +78,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setToken(newToken);
     } catch (err) {
       localStorage.removeItem('staydesk_token');
+      localStorage.removeItem('staydesk_refresh');
       throw err;
     }
   };
 
-  const logout = () => {
+  const clearLocalSession = () => {
     localStorage.removeItem('staydesk_token');
+    localStorage.removeItem('staydesk_refresh');
     localStorage.removeItem('staydesk_active_prop');
     setToken(null);
     setUser(null);
     setProperties([]);
     setActiveProperty(null);
   };
+
+  const logout = () => {
+    void api.logout();
+    clearLocalSession();
+  };
+
+  useEffect(() => {
+    window.addEventListener('staydesk:session-expired', clearLocalSession);
+    return () => window.removeEventListener('staydesk:session-expired', clearLocalSession);
+  }, []);
 
   const switchProperty = (propId: number, fallbackProp?: Property) => {
     const p = properties.find((item) => item.id === propId) || fallbackProp;

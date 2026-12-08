@@ -26,11 +26,31 @@ export const RentPaymentsView: React.FC<RentPaymentsViewProps> = ({
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   })();
   const [period, setPeriod] = useState(currentMonth);
-  const [rentFilter, setRentFilter] = useState<'paid' | 'unpaid'>('paid');
+  const [rentFilter, setRentFilter] = useState<'paid' | 'unpaid' | 'pending'>('paid');
   const [search, setSearch] = useState('');
   const [showRemindAllModal, setShowRemindAllModal] = useState(false);
+  const [reviewingId, setReviewingId] = useState<number | null>(null);
 
   const unpaidPeriod = period || currentMonth;
+
+  const reviewPayment = async (payment: Payment, decision: 'approve' | 'reject') => {
+    let note: string | undefined;
+    if (decision === 'reject') {
+      const reason = window.prompt('Reason for rejecting this payment (shown to the tenant, optional):');
+      if (reason === null) return;
+      note = reason;
+    }
+    setReviewingId(payment.id);
+    try {
+      const result = await api.reviewPayment(payment.id, decision, note);
+      showToast(result.message);
+      await loadPayments();
+    } catch (err: any) {
+      showToast(err.message, 'error');
+    } finally {
+      setReviewingId(null);
+    }
+  };
 
   const loadPayments = async () => {
     setLoading(true);
@@ -54,7 +74,7 @@ export const RentPaymentsView: React.FC<RentPaymentsViewProps> = ({
 
   const q = search.trim().toLowerCase();
 
-  const filteredPaid = payments.filter((p) => {
+  const matchesSearch = (p: Payment) => {
     if (!q) return true;
     return (
       (p.tenant_name && p.tenant_name.toLowerCase().includes(q)) ||
@@ -63,7 +83,12 @@ export const RentPaymentsView: React.FC<RentPaymentsViewProps> = ({
       (p.method && p.method.toLowerCase().includes(q)) ||
       (p.room_number && String(p.room_number).toLowerCase().includes(q))
     );
-  });
+  };
+
+  const filteredPaid = payments
+    .filter((p) => p.status !== 'pending' && p.status !== 'rejected')
+    .filter(matchesSearch);
+  const filteredPending = payments.filter((p) => p.status === 'pending').filter(matchesSearch);
 
   const filteredUnpaid = unpaidTenants.filter((t) => {
     if (!q) return true;
@@ -138,6 +163,19 @@ export const RentPaymentsView: React.FC<RentPaymentsViewProps> = ({
           >
             Rent Unpaid ({filteredUnpaid.length})
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={rentFilter === 'pending'}
+            onClick={() => setRentFilter('pending')}
+            className={`flex-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition ${
+              rentFilter === 'pending'
+                ? 'bg-white text-slate-900 shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            To Verify ({filteredPending.length})
+          </button>
         </div>
 
         <div className="relative w-full">
@@ -145,9 +183,9 @@ export const RentPaymentsView: React.FC<RentPaymentsViewProps> = ({
           <input
             type="text"
             placeholder={
-              rentFilter === 'paid'
-                ? 'Search tenant, receipt, txn ref...'
-                : 'Search unpaid tenant, room, phone...'
+              rentFilter === 'unpaid'
+                ? 'Search unpaid tenant, room, phone...'
+                : 'Search tenant, receipt, txn ref...'
             }
             className="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500"
             value={search}
@@ -163,6 +201,10 @@ export const RentPaymentsView: React.FC<RentPaymentsViewProps> = ({
             Collected: <strong className="text-sm font-black">{formatCurrency(totalCollectedInView)}</strong>
           </span>
           <span className="text-emerald-700 font-semibold text-[11px]">{filteredPaid.length} Payment(s)</span>
+        </div>
+      ) : rentFilter === 'pending' ? (
+        <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200/80 text-xs font-semibold text-amber-900">
+          {filteredPending.length} tenant payment(s) waiting for verification. Approving issues a receipt and counts the amount toward rent.
         </div>
       ) : (
         <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200/80 flex items-center justify-between text-xs gap-2">
@@ -190,6 +232,49 @@ export const RentPaymentsView: React.FC<RentPaymentsViewProps> = ({
       <div className="space-y-2.5" aria-busy={loading}>
         {loading ? (
           Array.from({ length: 4 }).map((_, i) => <CardSkeleton key={i} className="p-4" />)
+        ) : rentFilter === 'pending' ? (
+          filteredPending.length === 0 ? (
+            <div className="py-10 text-center bg-white rounded-2xl border border-slate-200 text-slate-400 text-xs font-medium">
+              No tenant payments are waiting for verification.
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {filteredPending.map((p) => (
+                <div key={p.id} className="bg-white rounded-2xl border border-amber-200 shadow-sm p-3.5 space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="font-bold text-xs text-slate-900 truncate block">{p.tenant_name || 'Tenant'}</span>
+                      <div className="text-[11px] text-slate-500 mt-0.5">
+                        Room {p.room_number || '—'} · Bed {p.bed_number || '—'} · {formatRentPeriod(p.period, 'long')}
+                      </div>
+                      <div className="text-[11px] text-slate-500 mt-0.5">
+                        {p.method} · {p.date} · <span className="font-mono">#{p.ref}</span>
+                      </div>
+                    </div>
+                    <span className="font-black text-sm text-amber-600 shrink-0">{formatCurrency(p.amount)}</span>
+                  </div>
+                  <div className="flex items-center justify-end gap-2 pt-1.5 border-t border-slate-100">
+                    <button
+                      type="button"
+                      disabled={reviewingId === p.id}
+                      onClick={() => reviewPayment(p, 'reject')}
+                      className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 disabled:opacity-60"
+                    >
+                      Reject
+                    </button>
+                    <button
+                      type="button"
+                      disabled={reviewingId === p.id}
+                      onClick={() => reviewPayment(p, 'approve')}
+                      className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60"
+                    >
+                      Approve
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )
         ) : rentFilter === 'paid' ? (
           filteredPaid.length === 0 ? (
             <div className="py-10 text-center bg-white rounded-2xl border border-slate-200 text-slate-400 text-xs font-medium">

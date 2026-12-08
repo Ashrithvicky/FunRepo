@@ -32,6 +32,68 @@ function getAuthHeader(): Record<string, string> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
+const nativeFetch = window.fetch.bind(window);
+let refreshInFlight: Promise<boolean> | null = null;
+
+function storeTokens(data: { token?: string; refreshToken?: string }) {
+  if (data.token) localStorage.setItem('staydesk_token', data.token);
+  if (data.refreshToken) localStorage.setItem('staydesk_refresh', data.refreshToken);
+}
+
+function clearSession() {
+  localStorage.removeItem('staydesk_token');
+  localStorage.removeItem('staydesk_refresh');
+  window.dispatchEvent(new Event('staydesk:session-expired'));
+}
+
+// One refresh at a time; concurrent expired requests share the same attempt.
+function refreshSession(): Promise<boolean> {
+  if (!refreshInFlight) {
+    refreshInFlight = (async () => {
+      const refreshToken = localStorage.getItem('staydesk_refresh');
+      if (!refreshToken) return false;
+      try {
+        const res = await nativeFetch(`${API_BASE}/auth/refresh`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refreshToken }),
+        });
+        if (!res.ok) return false;
+        storeTokens(await res.json());
+        return true;
+      } catch {
+        return false;
+      }
+    })().finally(() => {
+      refreshInFlight = null;
+    });
+  }
+  return refreshInFlight;
+}
+
+// Shadows the global fetch for this module: renews an expired access token once and retries.
+async function fetch(input: string, init: RequestInit = {}): Promise<Response> {
+  const res = await nativeFetch(input, init);
+  if (res.status !== 401 || !localStorage.getItem('staydesk_refresh')) return res;
+
+  let code: string | undefined;
+  try {
+    code = (await res.clone().json()).code;
+  } catch {
+    return res;
+  }
+  if (code !== 'token_expired') return res;
+
+  if (!(await refreshSession())) {
+    clearSession();
+    return res;
+  }
+  const headers = new Headers(init.headers);
+  const authorization = getAuthHeader().Authorization;
+  if (authorization) headers.set('Authorization', authorization);
+  return nativeFetch(input, { ...init, headers });
+}
+
 async function handleResponse<T>(res: Response): Promise<T> {
   if (!res.ok) {
     let errMessage = 'Request failed';
@@ -48,13 +110,40 @@ async function handleResponse<T>(res: Response): Promise<T> {
 
 export const api = {
   // Auth
-  async signIn(email: string, password: string): Promise<{ token: string; user: User }> {
+  async signIn(
+    email: string,
+    password: string
+  ): Promise<{ token: string; refreshToken: string; expiresIn: number; user: User }> {
     const requestOptions: RequestInit = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password }),
     };
     const res = await fetch(`${API_BASE}/auth/sign-in`, requestOptions);
+    const data = await handleResponse<{ token: string; refreshToken: string; expiresIn: number; user: User }>(res);
+    if (data.refreshToken) localStorage.setItem('staydesk_refresh', data.refreshToken);
+    return data;
+  },
+
+  async logout(): Promise<void> {
+    const refreshToken = localStorage.getItem('staydesk_refresh');
+    if (!refreshToken) return;
+    try {
+      await nativeFetch(`${API_BASE}/auth/logout`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken }),
+      });
+    } catch {
+      // Best effort: local sign-out proceeds regardless.
+    }
+  },
+
+  async logoutAll(): Promise<{ message: string }> {
+    const res = await fetch(`${API_BASE}/auth/logout-all`, {
+      method: 'POST',
+      headers: getAuthHeader(),
+    });
     return handleResponse(res);
   },
 
@@ -201,7 +290,7 @@ export const api = {
     return handleResponse(res);
   },
 
-  async addTenant(propertyId: number, data: Partial<Tenant> & { roomId: number; bedId: number; joinedDate: string; createPortalAccount?: boolean }): Promise<{ id: number }> {
+  async addTenant(propertyId: number, data: Partial<Tenant> & { roomId: number; bedId: number; joinedDate: string; createPortalAccount?: boolean }): Promise<{ id: number; temporaryPassword?: string }> {
     const res = await fetch(`${API_BASE}/properties/${propertyId}/tenants`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
@@ -352,6 +441,55 @@ export const api = {
 
   async getTenantRoommates(): Promise<{ id: number; name: string; bedNumber: string; phone: string | null }[]> {
     const res = await fetch(`${API_BASE}/tenant/roommates`, {
+      headers: getAuthHeader(),
+    });
+    return handleResponse(res);
+  },
+
+  async submitTenantPayment(data: {
+    amount: number;
+    ref: string;
+    method?: Payment['method'];
+    period?: string;
+  }): Promise<{ id: number; status: string; message: string }> {
+    const res = await fetch(`${API_BASE}/tenant/payments`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify(data),
+    });
+    return handleResponse(res);
+  },
+
+  async reviewPayment(
+    paymentId: number,
+    decision: 'approve' | 'reject',
+    note?: string
+  ): Promise<{ status: string; receipt_no?: string; message: string }> {
+    const res = await fetch(`${API_BASE}/payments/${paymentId}/review`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify({ decision, note }),
+    });
+    return handleResponse(res);
+  },
+
+  async changePassword(
+    currentPassword: string,
+    newPassword: string
+  ): Promise<{ token: string; refreshToken: string; expiresIn: number; message: string }> {
+    const res = await fetch(`${API_BASE}/auth/change-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+    const data = await handleResponse<{ token: string; refreshToken: string; expiresIn: number; message: string }>(res);
+    storeTokens(data);
+    return data;
+  },
+
+  async resetTenantPassword(tenantId: number): Promise<{ temporaryPassword: string; message: string }> {
+    const res = await fetch(`${API_BASE}/tenants/${tenantId}/reset-password`, {
+      method: 'POST',
       headers: getAuthHeader(),
     });
     return handleResponse(res);

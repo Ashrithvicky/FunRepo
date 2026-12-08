@@ -1,0 +1,10 @@
+appId: in.staydesk.mobile
+name: Applicant and password-reset screens open from sign-in
+---
+- launchApp:
+    clearState: true
+- tapOn: "New tenant? Apply with an invitation code"
+- assertVisible: "Invitation code"
+- back
+- tapOn: "Forgot your password?"
+- assertVisible: "Send reset code"

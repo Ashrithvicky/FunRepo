@@ -16,7 +16,14 @@
 
 ## Multi-property ownership
 
-A single Admin account can be assigned to multiple properties, for example PG 1 and PG 2. Store each property's data with a `property_id`; rooms, tenant allocations, rent payments, expenses and receipts must inherit or reference that property. Every backend query must verify the signed-in admin is assigned to that property. The property selector in the demo UI is not a security boundary.
+Product decision (Phase 7): each property has at most one assigned Admin and each Admin manages at most one property. The server enforces this when assigning (`backend/admins.ts`) and the Super Admin console reflects it. Supporting one Admin across several properties is a future product change that must be explicitly approved; it is not current behavior. Store each property's data with a `property_id`; rooms, tenant allocations, rent payments, expenses and receipts must inherit or reference that property. Every backend query must verify the signed-in admin is assigned to that property. The property selector in the UI is not a security boundary.
+
+## Enforced behavior (Phase 7)
+
+- Tenants only see their own stay, payments and receipts, their property's notices, and active roommates' names; a roommate's phone is shown only if that roommate opted in to contact sharing.
+- Tenant access ends at checkout and returns if the stay is restored.
+- Admin flags `canDeleteRecords`, `canEditRentDeposit` and `canExportBackup` are enforced on the server.
+- Super Admin access to tenant-level data, complaint changes and exports is audit-logged.
 
 ## Production authentication requirements
 

@@ -609,7 +609,10 @@ function ForgotPasswordDialog({
               <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-brand-50 text-brand-700">
                 <Check className="h-5 w-5" aria-hidden="true" />
               </div>
-              <p className="text-sm font-bold text-slate-800">Password reset is not connected yet. No password was changed.</p>
+              <p className="text-sm font-bold text-slate-800">Emailed reset codes are not available yet. No password was changed.</p>
+              <p className="text-xs font-medium text-slate-600">
+                Tenants: ask your PG admin to reset your password. Admins: ask your Super Admin. You will receive a temporary password, and you can then change it from your profile.
+              </p>
               <button
                 type="button"
                 onClick={onClose}

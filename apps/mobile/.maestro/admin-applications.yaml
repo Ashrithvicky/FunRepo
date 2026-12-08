@@ -1,0 +1,16 @@
+appId: in.staydesk.mobile
+name: Admin signs in and opens tenant applications
+---
+- launchApp:
+    clearState: true
+- tapOn: "Email"
+- inputText: "admin@staydesk.in"
+- tapOn: "Password"
+- inputText: "Admin@123"
+- tapOn:
+    text: "Sign in"
+    index: 1
+- assertVisible: "Dashboard"
+- tapOn: "More"
+- tapOn: "Tenant applications"
+- assertVisible: "Invitations"

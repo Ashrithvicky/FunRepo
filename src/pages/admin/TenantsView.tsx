@@ -3,7 +3,7 @@ import { Property, Tenant } from '../../types';
 import { api } from '../../services/api';
 import { useToast } from '../../components/Toast';
 import { CardSkeleton, InlineSpinner } from '../../components/LoadingStates';
-import { Search, Plus, Edit2, LogOut, RotateCcw } from 'lucide-react';
+import { Search, Plus, Edit2, LogOut, RotateCcw, KeyRound } from 'lucide-react';
 
 interface TenantsViewProps {
   property: Property;
@@ -71,6 +71,21 @@ export const TenantsView: React.FC<TenantsViewProps> = ({
       await api.restoreTenant(tenant.id);
       showToast(`${tenant.name} restored to active status!`);
       loadTenants();
+    } catch (err: any) {
+      showToast(err.message, 'error');
+    } finally {
+      setActioningTenantId(null);
+    }
+  };
+
+  const handleResetPassword = async (tenant: Tenant) => {
+    if (!confirm(`Reset ${tenant.name}'s portal password? Their current sessions will be signed out.`)) {
+      return;
+    }
+    setActioningTenantId(tenant.id);
+    try {
+      const result = await api.resetTenantPassword(tenant.id);
+      showToast(`${result.message} Temporary password: ${result.temporaryPassword} (shown only once)`);
     } catch (err: any) {
       showToast(err.message, 'error');
     } finally {
@@ -227,6 +242,17 @@ export const TenantsView: React.FC<TenantsViewProps> = ({
                         <span>Edit</span>
                       </button>
                       {isActive ? (
+                        <>
+                        <button
+                          onClick={() => handleResetPassword(t)}
+                          disabled={actioningTenantId === t.id}
+                          title="Reset portal password"
+                          aria-label={`Reset password for ${t.name}`}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-slate-600 hover:text-brand-600 bg-slate-100 hover:bg-brand-50 rounded-lg text-[11px] font-bold transition disabled:opacity-50"
+                        >
+                          <KeyRound className="w-3 h-3" />
+                          <span>Reset</span>
+                        </button>
                         <button
                           onClick={() => handleCheckout(t)}
                           disabled={actioningTenantId === t.id}
@@ -241,6 +267,7 @@ export const TenantsView: React.FC<TenantsViewProps> = ({
                           )}
                           <span>Check Out</span>
                         </button>
+                        </>
                       ) : (
                         <button
                           onClick={() => handleRestore(t)}

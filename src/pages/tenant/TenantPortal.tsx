@@ -30,81 +30,6 @@ import {
   LogOut,
 } from 'lucide-react';
 
-const DEFAULT_MOCK_STAY_REQUESTS: StayRequest[] = [
-  {
-    id: 1,
-    property_id: 1,
-    tenant_id: 1,
-    request_type: 'Room Change',
-    title: 'Request to move to Room 204 (single occupancy)',
-    description: 'Looking to shift to a single sharing room on the 2nd floor if available next month due to night shift work schedule.',
-    target_date: '2026-12-01',
-    status: 'in_progress',
-    admin_remark: 'Management is reviewing room 204 vacancy on 30-Nov.',
-    created_at: '2026-11-12T10:30:00Z',
-  },
-  {
-    id: 2,
-    property_id: 1,
-    tenant_id: 1,
-    request_type: 'Visitor',
-    title: 'Weekend guest stay for brother visiting from Chennai',
-    description: 'My brother Rahul will be visiting Chennai from 20-Nov to 22-Nov. Visitor ID will be submitted at reception.',
-    target_date: '2026-11-20',
-    status: 'approved',
-    admin_remark: 'Visitor pass approved. Please register at front desk on arrival.',
-    created_at: '2026-11-08T15:20:00Z',
-  },
-  {
-    id: 3,
-    property_id: 1,
-    tenant_id: 1,
-    request_type: 'Bed Change',
-    title: 'Shift to Bed A near the window',
-    description: 'Requesting internal bed switch to Bed A in Room 101 as the previous occupant has checked out.',
-    target_date: '2026-11-18',
-    status: 'pending',
-    created_at: '2026-11-15T08:45:00Z',
-  },
-];
-
-const DEFAULT_MOCK_TICKETS: Complaint[] = [
-  {
-    id: 1,
-    property_id: 1,
-    tenant_id: 1,
-    title: 'Geyser not heating in attached bathroom',
-    category: 'Electrical',
-    priority: 'high',
-    status: 'in_progress',
-    description: 'The geyser takes over 45 minutes to provide lukewarm water and repeatedly trips the switch on the electrical panel. Kindly have the heating coil checked.',
-    created_at: '2026-11-10T09:30:00Z',
-  },
-  {
-    id: 2,
-    property_id: 1,
-    tenant_id: 1,
-    title: 'Washbasin tap dripping water constantly',
-    category: 'Plumbing',
-    priority: 'medium',
-    status: 'resolved',
-    resolution_note: 'Plumber replaced the rubber washer and valve seal on 12-11-2026.',
-    description: 'Slow continuous drip from the washbasin tap causing water wastage and staining on the basin floor.',
-    created_at: '2026-11-04T14:15:00Z',
-  },
-  {
-    id: 3,
-    property_id: 1,
-    tenant_id: 1,
-    title: 'Wi-Fi router signal drops during evening',
-    category: 'Wi-Fi / Internet',
-    priority: 'medium',
-    status: 'pending',
-    description: 'Internet connection is very weak in room 101 between 8:00 PM and 11:30 PM. Needs range extender or router reboot.',
-    created_at: '2026-11-14T18:20:00Z',
-  },
-];
-
 export const TenantPortal: React.FC = () => {
   const { showToast } = useToast();
   const [stay, setStay] = useState<any>(null);
@@ -113,11 +38,11 @@ export const TenantPortal: React.FC = () => {
   const [notices, setNotices] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const [complaints, setComplaints] = useState<Complaint[]>(DEFAULT_MOCK_TICKETS);
+  const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [selectedTicket, setSelectedTicket] = useState<Complaint | null>(null);
   const [ticketFilter, setTicketFilter] = useState<'all' | 'active'>('all');
 
-  const [stayRequests, setStayRequests] = useState<StayRequest[]>(DEFAULT_MOCK_STAY_REQUESTS);
+  const [stayRequests, setStayRequests] = useState<StayRequest[]>([]);
   const [selectedStayRequest, setSelectedStayRequest] = useState<StayRequest | null>(null);
   const [requestFilter, setRequestFilter] = useState<'all' | 'active'>('all');
   const [showRaiseRequestModal, setShowRaiseRequestModal] = useState(false);
@@ -127,7 +52,6 @@ export const TenantPortal: React.FC = () => {
   const [showUpiModal, setShowUpiModal] = useState(false);
   const [upiRef, setUpiRef] = useState('');
   const [submittingProof, setSubmittingProof] = useState(false);
-  const [simulatedPaid, setSimulatedPaid] = useState(false);
   const [activeMobileSection, setActiveMobileSection] = useState<'overview' | 'tickets' | 'payments' | 'requests' | 'notices'>('overview');
 
   const jumpToSection = (section: 'overview' | 'tickets' | 'payments' | 'requests' | 'notices') => {
@@ -150,17 +74,8 @@ export const TenantPortal: React.FC = () => {
       setStay(stayData);
       setRoommates(roomData);
       setPayments(payData);
-      if (complaintData && complaintData.length > 0) {
-        setComplaints(complaintData);
-      } else {
-        setComplaints(DEFAULT_MOCK_TICKETS);
-      }
-
-      if (requestData && requestData.length > 0) {
-        setStayRequests(requestData);
-      } else {
-        setStayRequests(DEFAULT_MOCK_STAY_REQUESTS);
-      }
+      setComplaints(complaintData ?? []);
+      setStayRequests(requestData ?? []);
 
       if (stayData?.property_id) {
         const noticeData = await api.getNotices(stayData.property_id);
@@ -176,12 +91,7 @@ export const TenantPortal: React.FC = () => {
 
   const handleComplaintSuccess = async () => {
     try {
-      const fresh = await api.getTenantComplaints();
-      if (fresh && fresh.length > 0) {
-        setComplaints(fresh);
-      } else {
-        loadTenantData();
-      }
+      setComplaints(await api.getTenantComplaints());
     } catch {
       loadTenantData();
     }
@@ -189,12 +99,7 @@ export const TenantPortal: React.FC = () => {
 
   const handleRequestSuccess = async () => {
     try {
-      const fresh = await api.getTenantStayRequests();
-      if (fresh && fresh.length > 0) {
-        setStayRequests(fresh);
-      } else {
-        loadTenantData();
-      }
+      setStayRequests(await api.getTenantStayRequests());
     } catch {
       loadTenantData();
     }
@@ -205,19 +110,29 @@ export const TenantPortal: React.FC = () => {
     loadTenantData();
   }, []);
 
-  const handleSimulatePayment = () => {
-    if (!upiRef.trim()) {
+  const handleSubmitPayment = async () => {
+    const reference = upiRef.trim();
+    if (reference.length < 3) {
       showToast('Please enter transaction reference or UTR number', 'error');
       return;
     }
     setSubmittingProof(true);
-    setTimeout(() => {
-      showToast('Payment submitted for admin verification. Receipt will be generated upon approval.');
+    try {
+      const result = await api.submitTenantPayment({
+        amount: Number(stay.currentMonthDue || stay.rent),
+        ref: reference,
+        method: 'UPI',
+        period: stay.currentPeriod,
+      });
+      showToast(result.message);
       setShowUpiModal(false);
       setUpiRef('');
+      setPayments(await api.getTenantPayments());
+    } catch (err: any) {
+      showToast(err.message, 'error');
+    } finally {
       setSubmittingProof(false);
-      setSimulatedPaid(true);
-    }, 600);
+    }
   };
 
   const formatCurrency = (n: number) => {
@@ -256,7 +171,8 @@ export const TenantPortal: React.FC = () => {
     );
   }
 
-  const isRentCleared = (stay.currentMonthDue === 0) || simulatedPaid;
+  const isRentCleared = stay.currentMonthDue === 0;
+  const hasPendingPayment = payments.some((p) => p.status === 'pending' && p.period === stay.currentPeriod);
   const currentMonthName = stay.currentPeriod
     ? new Date(`${stay.currentPeriod}-01T00:00:00`).toLocaleString('en-US', { month: 'long' })
     : new Date().toLocaleString('en-US', { month: 'long' });
@@ -421,7 +337,7 @@ export const TenantPortal: React.FC = () => {
             <div className="mt-3 sm:mt-4 text-xs text-slate-600 space-y-1.5 sm:space-y-2 font-medium">
               <div className="flex justify-between items-center">
                 <span>Rent Amount:</span>
-                <span className="font-bold text-slate-800">{formatCurrency(stay.rent || 8000)}</span>
+                <span className="font-bold text-slate-800">{formatCurrency(stay.rent || 0)}</span>
               </div>
               <div className="flex justify-between items-center">
                 <span>{currentMonthName}:</span>
@@ -440,12 +356,18 @@ export const TenantPortal: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowUpiModal(true)}
-              disabled={isRentCleared}
-              title={isRentCleared ? `Rent for ${currentMonthName} has already been paid` : 'Pay Rent'}
+              disabled={isRentCleared || hasPendingPayment}
+              title={
+                isRentCleared
+                  ? `Rent for ${currentMonthName} has already been paid`
+                  : hasPendingPayment
+                  ? 'Your payment is awaiting admin verification'
+                  : 'Pay Rent'
+              }
               className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-brand-600 hover:bg-brand-700 shadow-sm transition active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-brand-600 disabled:active:scale-100"
             >
               <QrCode className="w-4 h-4" />
-              <span>Pay Rent</span>
+              <span>{hasPendingPayment && !isRentCleared ? 'Awaiting Verification' : 'Pay Rent'}</span>
             </button>
           </div>
         </div>
@@ -511,13 +433,17 @@ export const TenantPortal: React.FC = () => {
                     </div>
 
                     <div className="text-right shrink-0">
-                      <a
-                        href={`tel:${rm.phone || '9876543210'}`}
-                        className="inline-flex items-center gap-1 sm:gap-1.5 text-xs font-bold text-slate-700 hover:text-brand-600 transition"
-                      >
-                        <Phone className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-emerald-600" />
-                        <span>{rm.phone || '9876543210'}</span>
-                      </a>
+                      {rm.phone ? (
+                        <a
+                          href={`tel:${rm.phone}`}
+                          className="inline-flex items-center gap-1 sm:gap-1.5 text-xs font-bold text-slate-700 hover:text-brand-600 transition"
+                        >
+                          <Phone className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-emerald-600" />
+                          <span>{rm.phone}</span>
+                        </a>
+                      ) : (
+                        <span className="text-[10px] text-slate-400 italic">Contact not shared</span>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -656,7 +582,17 @@ export const TenantPortal: React.FC = () => {
                 <div className="min-w-0 space-y-1">
                   <div className="flex items-center gap-2">
                     <span className="font-extrabold text-xs text-slate-900">{formatRentPeriod(p.period)}</span>
-                    <span className="font-mono font-bold text-[10px] text-brand-700">{p.receipt_no}</span>
+                    {p.status === 'pending' ? (
+                      <span className="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-[9px] font-extrabold uppercase text-amber-700">
+                        Awaiting verification
+                      </span>
+                    ) : p.status === 'rejected' ? (
+                      <span className="px-1.5 py-0.5 rounded bg-rose-50 border border-rose-200 text-[9px] font-extrabold uppercase text-rose-700">
+                        Rejected
+                      </span>
+                    ) : (
+                      <span className="font-mono font-bold text-[10px] text-brand-700">{p.receipt_no}</span>
+                    )}
                   </div>
                   <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
                     <span className="font-black text-emerald-600">{formatCurrency(p.amount)}</span>
@@ -668,13 +604,15 @@ export const TenantPortal: React.FC = () => {
                     </span>
                   </div>
                 </div>
-                <button
-                  onClick={() => setActiveReceipt(p)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold text-[11px] shrink-0 transition active:scale-[0.98]"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>Receipt</span>
-                </button>
+                {p.status === 'pending' || p.status === 'rejected' ? null : (
+                  <button
+                    onClick={() => setActiveReceipt(p)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold text-[11px] shrink-0 transition active:scale-[0.98]"
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    <span>Receipt</span>
+                  </button>
+                )}
               </div>
             ))}
           </div>
@@ -889,7 +827,7 @@ export const TenantPortal: React.FC = () => {
                 </span>
               )}
               <span className="text-base font-black text-brand-600 mt-1">
-                {formatCurrency(stay.currentMonthDue || stay.rent || 8000)}
+                {formatCurrency(stay.currentMonthDue || stay.rent || 0)}
               </span>
             </div>
 
@@ -917,7 +855,7 @@ export const TenantPortal: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={handleSimulatePayment}
+                onClick={handleSubmitPayment}
                 disabled={submittingProof}
                 className="flex-1 py-2.5 rounded-xl text-xs font-bold text-white bg-brand-600 hover:bg-brand-700 shadow-sm disabled:opacity-60"
               >

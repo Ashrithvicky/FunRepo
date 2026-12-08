@@ -55,6 +55,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
   const [showNewPass, setShowNewPass] = useState(false);
   const [showConfirmPass, setShowConfirmPass] = useState(false);
   const [passwordError, setPasswordError] = useState('');
+  const [changingPassword, setChangingPassword] = useState(false);
 
   // Delete Account Confirmation state
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -82,17 +83,17 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
   }, [user, activeProperty]);
 
   // Handle password change submission
-  const handlePasswordSubmit = (e: React.FormEvent) => {
+  const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setPasswordError('');
 
-    if (!currentPassword.trim() || !newPassword.trim() || !confirmPassword.trim()) {
+    if (!currentPassword || !newPassword || !confirmPassword) {
       setPasswordError('All password fields are required.');
       return;
     }
 
-    if (newPassword.length < 6) {
-      setPasswordError('New password must be at least 6 characters.');
+    if (newPassword.length < 8 || !/[A-Za-z]/.test(newPassword) || !/[0-9]/.test(newPassword)) {
+      setPasswordError('New password must be at least 8 characters with a letter and a number.');
       return;
     }
 
@@ -101,13 +102,19 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
       return;
     }
 
-    // Success flow (UI placeholder for password update)
-    setShowPasswordModal(false);
-    setCurrentPassword('');
-    setNewPassword('');
-    setConfirmPassword('');
-    setPasswordError('');
-    showToast('Password updated successfully!');
+    setChangingPassword(true);
+    try {
+      const result = await api.changePassword(currentPassword, newPassword);
+      setShowPasswordModal(false);
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      showToast(result.message);
+    } catch (err: any) {
+      setPasswordError(err.message);
+    } finally {
+      setChangingPassword(false);
+    }
   };
 
   // Handle delete account confirmation
@@ -624,7 +631,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
                   <input
                     type={showNewPass ? 'text' : 'password'}
                     required
-                    placeholder="Enter new password (min. 6 chars)"
+                    placeholder="Enter new password (min. 8 chars, letter + number)"
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 pr-9 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
@@ -676,9 +683,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-2 rounded-xl text-xs font-bold text-white bg-brand-600 hover:bg-brand-700 shadow-sm transition"
+                  disabled={changingPassword}
+                  className="flex-1 py-2 rounded-xl text-xs font-bold text-white bg-brand-600 hover:bg-brand-700 shadow-sm transition disabled:opacity-60"
                 >
-                  Submit
+                  {changingPassword ? 'Updating...' : 'Submit'}
                 </button>
               </div>
             </form>
